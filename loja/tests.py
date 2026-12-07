@@ -199,3 +199,110 @@ class ServicosTests(Base):
                     "/financeiro/", "/financeiro/novo/", "/fornecedores/", "/fornecedores/novo/", "/garantia/?q=Mer",
                     "/relatorios/", "/", f"/clientes/{self.cli.pk}/"]:
             self.assertEqual(self.client.get(url).status_code, 200, url)
+
+
+from pathlib import Path  # noqa: E402
+
+from django.core.files.uploadedfile import SimpleUploadedFile  # noqa: E402
+
+from . import notas  # noqa: E402
+from .models import (Configuracao, Fornecedor, ItemNotaEntrada, MargemCategoria, NotaEntrada,  # noqa: E402
+                     ProdutoFornecedor, preco_sugerido)
+
+XML = (Path(__file__).parent / "fixtures_teste" / "nfe_exemplo.xml").read_bytes()
+
+
+@override_settings(LOJA_CNPJ="68.575.105/0001-02")
+class NotaEntradaTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.mouse.ean = "7891000000011"
+        self.mouse.categoria = "Periféricos"
+        self.mouse.save()
+        self.client.login(username="g", password="x")
+
+    def test_chave(self):
+        self.assertTrue(notas.chave_valida("50251200000000000100550010000012341000123450"))
+        self.assertFalse(notas.chave_valida("50251200000000000100550010000012341000123451"))
+
+    def test_preco_sugerido(self):
+        self.assertEqual(preco_sugerido(Decimal("65"), 35, arredondar=False), Decimal("100.00"))
+        self.assertEqual(preco_sugerido(Decimal("65"), 35, arredondar=True), Decimal("100.90"))
+        self.assertEqual(preco_sugerido(Decimal("12.36"), 40, arredondar=True), Decimal("20.90"))
+
+    def test_importa_confere_e_lanca(self):
+        r = self.client.post("/notas/importar/", {"xml": SimpleUploadedFile("nota.xml", XML, "text/xml")})
+        nota = NotaEntrada.objects.get()
+        self.assertRedirects(r, f"/notas/{nota.pk}/")
+        self.assertEqual(nota.fornecedor.cnpj, "11.222.333/0001-44")
+        self.assertEqual(nota.aviso, "")
+        i1, i2 = nota.itens.all()
+        # item 1 reconhecido pelo EAN; frete/IPI/ST do item + rateio do frete do cabeçalho
+        self.assertEqual((i1.acao, i1.produto), (ItemNotaEntrada.VINCULAR, self.mouse))
+        self.assertEqual(i1.custo_total, Decimal("123.55"))
+        self.assertEqual(i1.custo_unitario, Decimal("12.36"))
+        self.assertEqual(i2.acao, ItemNotaEntrada.NOVO)
+        self.assertEqual(self.client.get(f"/notas/{nota.pk}/").status_code, 200)
+        # conferência: caixa com 10 cabos, preço digitado no mouse
+        self.client.post(f"/notas/{nota.pk}/", {
+            f"i{i1.pk}-acao": "vincular", f"i{i1.pk}-produto": self.mouse.pk, f"i{i1.pk}-fator": "1",
+            f"i{i1.pk}-categoria": "Periféricos", f"i{i1.pk}-preco": "24.90",
+            f"i{i2.pk}-acao": "novo", f"i{i2.pk}-produto": "", f"i{i2.pk}-fator": "10",
+            f"i{i2.pk}-categoria": "Cabos", f"i{i2.pk}-preco": "", "lancar": "1"})
+        nota.refresh_from_db()
+        self.assertEqual(nota.status, NotaEntrada.LANCADA)
+        self.mouse.refresh_from_db()
+        self.assertEqual((self.mouse.estoque, self.mouse.custo, self.mouse.preco), (15, Decimal("12.36"), Decimal("24.90")))
+        cabo = Produto.objects.get(nome__startswith="CABO HDMI")
+        self.assertEqual((cabo.estoque, cabo.custo, cabo.categoria), (20, Decimal("10.32"), "Cabos"))
+        self.assertGreater(cabo.preco, cabo.custo)
+        self.assertEqual(ProdutoFornecedor.objects.get(codigo="CB-55").fator, 10)
+        pagar = Lancamento.objects.filter(tipo="pagar").order_by("vencimento")
+        self.assertEqual([(p.valor, p.vencimento) for p in pagar],
+                         [(Decimal("165.00"), date(2027, 1, 4)), (Decimal("165.00"), date(2027, 2, 3))])
+        # mesma nota de novo é recusada
+        r = self.client.post("/notas/importar/", {"xml": SimpleUploadedFile("nota.xml", XML, "text/xml")}, follow=True)
+        self.assertContains(r, "já foi importada")
+
+    def test_proxima_nota_reconhece_codigo_do_fornecedor(self):
+        f = Fornecedor.objects.create(nome="Distri", cnpj="11.222.333/0001-44")
+        cabo = Produto.objects.create(codigo="CAB", nome="Cabo HDMI 3m", preco=30, categoria="Cabos")
+        ProdutoFornecedor.objects.create(fornecedor=f, codigo="CB-55", produto=cabo, fator=10)
+        MargemCategoria.objects.create(categoria="Cabos", margem=60)
+        nota = notas.criar_nota(notas.ler_xml(XML), self.u)
+        i2 = nota.itens.get(n_item=2)
+        self.assertEqual((i2.produto, i2.fator, i2.quantidade_estoque), (cabo, 10, 20))
+        self.assertEqual(nota.fornecedor, f)
+        # 60% de margem da categoria: 10.32 / 0.4 = 25.80 -> 25.90
+        self.assertEqual(i2.preco_venda, Decimal("25.90"))
+
+    @override_settings(LOJA_CNPJ="99.999.999/0001-99")
+    def test_avisa_cnpj_diferente(self):
+        nota = notas.criar_nota(notas.ler_xml(XML), self.u)
+        self.assertIn("outro CNPJ", nota.aviso)
+
+    def test_xml_invalido(self):
+        with self.assertRaises(notas.ErroNota):
+            notas.ler_xml(b"<html>nada</html>")
+        bomba = b'<?xml version="1.0"?><!DOCTYPE x [<!ENTITY a "aaaa"><!ENTITY b "&a;&a;&a;">]><x>&b;</x>'
+        with self.assertRaises(notas.ErroNota):
+            notas.ler_xml(bomba)
+
+    def test_chave_sem_emissor(self):
+        r = self.client.post("/notas/importar/", {"chave": "5025 1200 0000 0000 0100 5500 1000 0012 3410 0012 3450"},
+                             follow=True)
+        self.assertContains(r, "importe o arquivo XML")
+
+    @override_settings(FOCUS_NFE_TOKEN="tok")
+    def test_chave_baixa_pela_focus(self):
+        ok = mock.Mock(status_code=200, text=XML.decode(), content=XML)
+        with mock.patch("loja.notas.requests.get", return_value=ok) as g:
+            nota = notas.baixar_pela_chave("50251200000000000100550010000012341000123450", self.u)
+        self.assertIn("/v2/nfes_recebidas/50251200000000000100550010000012341000123450.xml", g.call_args[0][0])
+        self.assertEqual(nota.origem, "chave")
+
+    def test_tela_precos(self):
+        Configuracao.atual()
+        self.assertEqual(self.client.get("/precos/").status_code, 200)
+        self.assertEqual(self.client.get("/notas/").status_code, 200)
+        self.assertEqual(self.client.get("/notas/importar/").status_code, 200)

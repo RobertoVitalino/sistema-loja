@@ -11,6 +11,7 @@ D0 = Decimal("0")
 
 class Produto(models.Model):
     codigo = models.CharField("código / código de barras", max_length=60, unique=True)
+    ean = models.CharField("código de barras (EAN/GTIN)", max_length=14, blank=True, db_index=True)
     nome = models.CharField(max_length=200)
     categoria = models.CharField(max_length=80, blank=True)
     servico = models.BooleanField("é serviço (sem estoque)", default=False)
@@ -523,3 +524,150 @@ class Lancamento(models.Model):
             return None
         return cls.objects.create(tipo=cls.RECEBER, descricao=descricao, categoria="Serviços", cliente=cliente,
                                   valor=valor, forma_pagamento=forma or "", **origem)
+
+
+
+class Configuracao(models.Model):
+    """Regras de preço da loja (uma linha só)."""
+    margem_padrao = models.DecimalField("margem padrão (%)", max_digits=5, decimal_places=2, default=Decimal("35"),
+                                        help_text="Margem sobre o preço de venda usada para sugerir preços")
+    margem_minima = models.DecimalField("margem mínima (%)", max_digits=5, decimal_places=2, default=Decimal("15"),
+                                        help_text="Abaixo disso o sistema avisa")
+    arredondar_90 = models.BooleanField("terminar preços sugeridos em ,90", default=True)
+
+    class Meta:
+        verbose_name = "configuração de preços"
+        verbose_name_plural = "configuração de preços"
+
+    def __str__(self):
+        return "Configuração de preços"
+
+    @classmethod
+    def atual(cls):
+        return cls.objects.first() or cls.objects.create()
+
+
+class MargemCategoria(models.Model):
+    categoria = models.CharField(max_length=80, unique=True)
+    margem = models.DecimalField("margem (%)", max_digits=5, decimal_places=2)
+    margem_minima = models.DecimalField("margem mínima (%)", max_digits=5, decimal_places=2, null=True, blank=True)
+
+    class Meta:
+        ordering = ["categoria"]
+        verbose_name = "margem por categoria"
+        verbose_name_plural = "margens por categoria"
+
+    def __str__(self):
+        return f"{self.categoria}: {self.margem}%"
+
+
+def margens_para(categoria):
+    """(margem alvo, margem mínima) da categoria, ou as padrão."""
+    cfg = Configuracao.atual()
+    mc = MargemCategoria.objects.filter(categoria__iexact=categoria or "").first()
+    if mc:
+        return mc.margem, (mc.margem_minima if mc.margem_minima is not None else cfg.margem_minima)
+    return cfg.margem_padrao, cfg.margem_minima
+
+
+def preco_sugerido(custo, margem, arredondar=None):
+    """Preço para ter `margem`% sobre o preço de venda: custo / (1 - margem)."""
+    from decimal import ROUND_CEILING, ROUND_HALF_UP
+    custo, margem = Decimal(custo), Decimal(margem)
+    if margem >= 100:
+        margem = Decimal("99")
+    preco = custo / (1 - margem / 100)
+    if arredondar is None:
+        arredondar = Configuracao.atual().arredondar_90
+    if arredondar and preco >= 5:
+        inteiro = (preco - Decimal("0.90")).to_integral_value(ROUND_CEILING)
+        return inteiro + Decimal("0.90")
+    return preco.quantize(Decimal("0.01"), ROUND_HALF_UP)
+
+
+def margem_de(custo, preco):
+    if not preco:
+        return None
+    return ((Decimal(preco) - Decimal(custo)) / Decimal(preco) * 100).quantize(Decimal("0.1"))
+
+
+class ProdutoFornecedor(models.Model):
+    """Como o fornecedor chama o produto, para reconhecer nas próximas notas."""
+    produto = models.ForeignKey(Produto, on_delete=models.CASCADE, related_name="codigos_fornecedor")
+    fornecedor = models.ForeignKey(Fornecedor, on_delete=models.CASCADE)
+    codigo = models.CharField("código no fornecedor", max_length=60)
+    fator = models.PositiveIntegerField("unidades por embalagem", default=1)
+
+    class Meta:
+        unique_together = [("fornecedor", "codigo")]
+
+
+class NotaEntrada(models.Model):
+    RASCUNHO, LANCADA = "rascunho", "lancada"
+    STATUS = [(RASCUNHO, "Conferindo"), (LANCADA, "Lançada no estoque")]
+    chave = models.CharField(max_length=44, unique=True)
+    numero = models.CharField("nº", max_length=12)
+    serie = models.CharField(max_length=5, blank=True)
+    emissao = models.DateTimeField("emissão", null=True, blank=True)
+    fornecedor = models.ForeignKey(Fornecedor, on_delete=models.PROTECT, related_name="notas")
+    valor_produtos = models.DecimalField(max_digits=12, decimal_places=2, default=D0)
+    valor_frete = models.DecimalField(max_digits=12, decimal_places=2, default=D0)
+    valor_ipi = models.DecimalField(max_digits=12, decimal_places=2, default=D0)
+    valor_st = models.DecimalField(max_digits=12, decimal_places=2, default=D0)
+    valor_desconto = models.DecimalField(max_digits=12, decimal_places=2, default=D0)
+    valor_outros = models.DecimalField(max_digits=12, decimal_places=2, default=D0)
+    valor_total = models.DecimalField(max_digits=12, decimal_places=2, default=D0)
+    duplicatas = models.JSONField(default=list, blank=True)
+    xml = models.TextField()
+    origem = models.CharField(max_length=10, default="xml")
+    aviso = models.TextField(blank=True)
+    status = models.CharField(max_length=10, choices=STATUS, default=RASCUNHO)
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
+    criada_em = models.DateTimeField(auto_now_add=True)
+    lancada_em = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-criada_em"]
+        verbose_name = "nota de entrada"
+        verbose_name_plural = "notas de entrada"
+
+    def __str__(self):
+        return f"NF {self.numero} · {self.fornecedor}"
+
+
+class ItemNotaEntrada(models.Model):
+    VINCULAR, NOVO, IGNORAR = "vincular", "novo", "ignorar"
+    ACOES = [(VINCULAR, "Produto existente"), (NOVO, "Cadastrar novo"), (IGNORAR, "Não dar entrada")]
+    nota = models.ForeignKey(NotaEntrada, on_delete=models.CASCADE, related_name="itens")
+    n_item = models.PositiveIntegerField()
+    codigo_fornecedor = models.CharField(max_length=60)
+    ean = models.CharField(max_length=14, blank=True)
+    descricao = models.CharField(max_length=250)
+    ncm = models.CharField(max_length=8, blank=True)
+    cfop = models.CharField(max_length=4, blank=True)
+    unidade = models.CharField(max_length=6, blank=True)
+    quantidade = models.DecimalField(max_digits=12, decimal_places=4)
+    valor_unitario = models.DecimalField(max_digits=14, decimal_places=4)
+    valor_produto = models.DecimalField(max_digits=12, decimal_places=2)
+    valor_extras = models.DecimalField("frete+IPI+ST+outros-desconto", max_digits=12, decimal_places=2, default=D0)
+    acao = models.CharField(max_length=10, choices=ACOES, default=NOVO)
+    produto = models.ForeignKey(Produto, on_delete=models.SET_NULL, null=True, blank=True)
+    fator = models.PositiveIntegerField("unidades por embalagem", default=1)
+    categoria = models.CharField(max_length=80, blank=True)
+    preco_venda = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+
+    class Meta:
+        ordering = ["n_item"]
+
+    @property
+    def custo_total(self):
+        return self.valor_produto + self.valor_extras
+
+    @property
+    def quantidade_estoque(self):
+        return int((self.quantidade * self.fator).to_integral_value())
+
+    @property
+    def custo_unitario(self):
+        q = self.quantidade * self.fator
+        return (self.custo_total / q).quantize(Decimal("0.01")) if q else D0

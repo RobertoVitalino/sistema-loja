@@ -1,0 +1,5 @@
+{% extends "loja/base.html" %}{% load humanize %}{% block content %}
+<div class="row"><h2>Entrada por nota fiscal</h2>{% if user.is_staff %}<a class="btn" href="{% url 'config_precos' %}">Regras de preço</a>{% endif %}<a class="btn p" href="{% url 'nota_importar' %}">Importar nota</a></div>
+<div class="card scroll"><table class="stack"><thead><tr><th>NF</th><th>Fornecedor</th><th>Emissão</th><th class="n">Itens</th><th class="n">Total</th><th>Situação</th></tr></thead><tbody>
+{% for n in notas %}<tr><td><a href="{% url 'nota' n.pk %}">{{ n.numero }}{% if n.serie %}-{{ n.serie }}{% endif %}</a></td><td>{{ n.fornecedor }}</td><td>{{ n.emissao|date:"d/m/Y" }}</td><td class="n">{{ n.itens.count }}</td><td class="n">R$ {{ n.valor_total|floatformat:2|intcomma }}</td><td><span class="tag {% if n.status == 'lancada' %}t-concluido{% else %}t-aberta{% endif %}">{{ n.get_status_display }}</span></td></tr>
+{% empty %}<tr><td colspan="6" class="mute">Nenhuma nota importada ainda.</td></tr>{% endfor %}</tbody></table></div>{% endblock %}

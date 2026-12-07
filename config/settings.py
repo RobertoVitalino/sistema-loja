@@ -96,7 +96,7 @@ if not DEBUG:
 LOJA_NOME = os.environ.get("LOJA_NOME", "Vitalino Tech")
 LOJA_SLOGAN = os.environ.get("LOJA_SLOGAN", "Transformando ideias em soluções digitais.")
 LOJA_CNPJ = os.environ.get("LOJA_CNPJ", "68.575.105/0001-02")
-LOJA_ENDERECO = os.environ.get("LOJA_ENDERECO", "Mato Grosso do Sul")
+LOJA_ENDERECO = os.environ.get("LOJA_ENDERECO", "Rua Juvenal José Dias, 418 · CEP 79530-000 · Alcinópolis/MS")
 LOJA_TELEFONE = os.environ.get("LOJA_TELEFONE", "(67) 98479-3793")
 
 # Nota fiscal via Focus NFe (https://focusnfe.com.br). Sem token, as vendas

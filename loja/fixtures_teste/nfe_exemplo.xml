@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00"><NFe><infNFe Id="NFe50251200000000000100550010000012341000123450" versao="4.00">
+<ide><cUF>50</cUF><nNF>12341</nNF><serie>1</serie><mod>55</mod><dhEmi>2026-12-05T10:00:00-04:00</dhEmi></ide>
+<emit><CNPJ>11222333000144</CNPJ><xNome>DISTRIBUIDORA DE INFORMATICA TESTE LTDA</xNome><xFant>Distri Teste</xFant><enderEmit><xLgr>Rua A</xLgr><nro>10</nro><xBairro>Centro</xBairro><xMun>Campo Grande</xMun><UF>MS</UF><fone>6733334444</fone></enderEmit></emit>
+<dest><CNPJ>68575105000102</CNPJ><xNome>VITALINO TECH</xNome></dest>
+<det nItem="1"><prod><cProd>MS-100</cProd><cEAN>7891000000011</cEAN><xProd>MOUSE OPTICO USB</xProd><NCM>84716053</NCM><CFOP>5102</CFOP><uCom>UN</uCom><qCom>10.0000</qCom><vUnCom>11.0000000000</vUnCom><vProd>110.00</vProd><cEANTrib>7891000000011</cEANTrib><vFrete>5.00</vFrete></prod>
+<imposto><ICMS><ICMS10><vICMSST>4.00</vICMSST></ICMS10></ICMS><IPI><IPITrib><vIPI>1.00</vIPI></IPITrib></IPI></imposto></det>
+<det nItem="2"><prod><cProd>CB-55</cProd><cEAN>SEM GTIN</cEAN><xProd>CABO HDMI 3M CX C/ 10</xProd><NCM>85444200</NCM><CFOP>5102</CFOP><uCom>CX</uCom><qCom>2.0000</qCom><vUnCom>100.0000000000</vUnCom><vProd>200.00</vProd><cEANTrib>SEM GTIN</cEANTrib></prod><imposto><ICMS><ICMSSN102><CSOSN>102</CSOSN></ICMSSN102></ICMS></imposto></det>
+<total><ICMSTot><vProd>310.00</vProd><vFrete>15.00</vFrete><vST>4.00</vST><vIPI>1.00</vIPI><vDesc>0.00</vDesc><vOutro>0.00</vOutro><vSeg>0.00</vSeg><vNF>330.00</vNF></ICMSTot></total>
+<cobr><dup><nDup>001</nDup><dVenc>2027-01-04</dVenc><vDup>165.00</vDup></dup><dup><nDup>002</nDup><dVenc>2027-02-03</dVenc><vDup>165.00</vDup></dup></cobr>
+</infNFe></NFe></nfeProc>

@@ -1,0 +1,11 @@
+{% extends "loja/base.html" %}{% block content %}
+<div class="row"><h2>Importar nota do fornecedor</h2><a class="btn" href="{% url 'notas' %}">Voltar</a></div>
+<div class="two">
+<form method="post" enctype="multipart/form-data" class="card" style="display:grid;gap:12px">{% csrf_token %}
+<h3>Pelo arquivo XML</h3><p class="mute">O fornecedor manda o XML junto com a nota por e-mail. É o jeito mais rápido e funciona sempre.</p>
+<input type="file" name="xml" accept=".xml,text/xml,application/xml" required><button class="p">Ler nota</button></form>
+<form method="post" class="card" style="display:grid;gap:12px">{% csrf_token %}
+<h3>Pela chave de acesso</h3><p class="mute">Bipe o código de barras do DANFE (papel que vem com a mercadoria) ou digite os 44 números. O sistema baixa a nota da Sefaz com o certificado digital da loja.</p>
+<input name="chave" inputmode="numeric" autocomplete="off" placeholder="0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000" autofocus required>
+<button class="p">Buscar nota</button></form></div>
+<p class="mute">Nada entra no estoque agora: primeiro você confere os itens e os preços na próxima tela.</p>{% endblock %}

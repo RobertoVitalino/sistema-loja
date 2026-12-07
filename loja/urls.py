@@ -58,3 +58,13 @@ urlpatterns += [
     path("financeiro/<int:pk>/baixar/", s.lancamento_baixar, name="lancamento_baixar"),
     path("garantia/", s.garantia, name="garantia"),
 ]
+
+from . import views_notas as n  # noqa: E402
+
+urlpatterns += [
+    path("notas/", n.notas_lista, name="notas"),
+    path("notas/importar/", n.nota_importar, name="nota_importar"),
+    path("notas/<int:pk>/", n.nota_conferir, name="nota"),
+    path("notas/<int:pk>/descartar/", n.nota_excluir, name="nota_excluir"),
+    path("precos/", n.config_precos, name="config_precos"),
+]

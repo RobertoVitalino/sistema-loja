@@ -1,0 +1,8 @@
+{% extends "loja/base.html" %}{% block content %}
+<div class="row"><h2>Regras de preço</h2><a class="btn" href="{% url 'notas' %}">Entrada por nota</a></div>
+<form method="post">{% csrf_token %}
+<div class="card"><h3>Para todos os produtos</h3><p class="mute">Margem sobre o preço de venda. Exemplo: custo R$ 65 com margem de 35% sugere R$ 100 (65 ÷ 0,65).</p><div class="f">{{ form.as_p }}</div></div>
+<div class="card"><h3>Por categoria</h3><p class="mute">Use para categorias com margem diferente (ex.: cabos e acessórios com margem maior, notebooks com margem menor). O nome deve ser igual à categoria do produto.</p>
+{{ fs.management_form }}{{ fs.non_form_errors }}<div class="scroll"><table class="fs"><tr><th>Categoria</th><th>Margem (%)</th><th>Margem mínima (%)</th><th>Remover</th></tr>
+{% for f in fs %}<tr>{% for h in f.hidden_fields %}{{ h }}{% endfor %}<td>{{ f.categoria }}{{ f.categoria.errors }}</td><td>{{ f.margem }}</td><td>{{ f.margem_minima }}</td><td>{% if f.instance.pk %}{{ f.DELETE }}{% endif %}</td></tr>{% endfor %}</table></div></div>
+<div class="row" style="justify-content:flex-end"><button class="p">Salvar</button></div></form>{% endblock %}

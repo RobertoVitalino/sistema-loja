@@ -87,3 +87,21 @@ class LancAdmin(admin.ModelAdmin):
 
 
 admin.site.register([Fornecedor, Contrato, PecaOS])
+
+from .models import Configuracao, ItemNotaEntrada, MargemCategoria, NotaEntrada, ProdutoFornecedor  # noqa: E402
+
+
+class ItemNotaInline(admin.TabularInline):
+    model = ItemNotaEntrada
+    extra = 0
+
+
+@admin.register(NotaEntrada)
+class NotaAdmin(admin.ModelAdmin):
+    list_display = ["numero", "fornecedor", "emissao", "valor_total", "status"]
+    list_filter = ["status"]
+    inlines = [ItemNotaInline]
+    exclude = ["xml"]
+
+
+admin.site.register([Configuracao, MargemCategoria, ProdutoFornecedor])

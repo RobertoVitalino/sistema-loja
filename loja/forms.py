@@ -16,7 +16,7 @@ class Base(forms.ModelForm):
 class ProdutoForm(Base):
     class Meta:
         model = Produto
-        fields = ["codigo", "nome", "categoria", "servico", "custo", "preco", "estoque", "estoque_minimo",
+        fields = ["codigo", "ean", "nome", "categoria", "servico", "custo", "preco", "estoque", "estoque_minimo",
                   "garantia_dias", "controla_serie", "fornecedor", "ncm", "cfop", "unidade", "ativo"]
 
 

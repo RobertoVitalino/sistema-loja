@@ -17,6 +17,11 @@ com seu login.
 - **Ordens de serviço:** cadastro do equipamento, acessórios, senha, defeito, diagnóstico, técnico,
   valores de mão de obra e peças, previsão de entrega, status (aberta → aguardando aprovação →
   aprovada → em reparo → pronta → entregue) e comprovante em duas vias para assinatura.
+- **Entrada por nota fiscal:** importa o XML da NF-e do fornecedor ou baixa a nota pela chave de 44
+  dígitos do DANFE (Focus NFe com o certificado A1). Reconhece os produtos pelo EAN ou pelo código do
+  fornecedor (aprende o vínculo e as unidades por embalagem), cadastra os novos, calcula o custo real
+  com frete, IPI, ST e despesas rateados, sugere o preço pela margem (geral e por categoria, com aviso
+  de margem mínima), dá entrada no estoque, cadastra o fornecedor e lança as duplicatas em contas a pagar.
 - **Peças na OS:** as peças usadas saem do estoque e somam no valor da OS.
 - **Orçamentos:** itens do estoque ou avulsos (mão de obra, encomenda), impressão para o cliente
   aprovar e conversão com um clique em venda no caixa, serviço externo ou OS de bancada.
@@ -58,7 +63,7 @@ Testes: `python manage.py test loja`
 1. Crie uma conta em https://render.com e conecte o GitHub.
 2. Clique em **New > Blueprint** e escolha este repositório. O arquivo `render.yaml` cria o site e o
    banco PostgreSQL.
-3. Preencha `LOJA_ENDERECO` quando o Render pedir (nome, CNPJ e telefone já vêm da Vitalino Tech).
+3. Nome, CNPJ, endereço e telefone da Vitalino Tech já vêm preenchidos (dá para mudar nas variáveis de ambiente).
 4. Depois de publicado, abra o **Shell** do serviço e rode `python manage.py createsuperuser`
    para criar o seu usuário de gerente. Os funcionários são criados em `/admin`.
 
@@ -73,5 +78,5 @@ Testes: `python manage.py test loja`
    mudar para `producao`.
 
 Limites atuais: NFC-e é só para pessoa física. Venda para empresa (CNPJ) precisa de NF-e modelo 55,
-e serviços da assistência precisam de NFS-e da prefeitura de Campo Grande. As duas ficam para
+e serviços da assistência precisam de NFS-e da prefeitura de Alcinópolis. As duas ficam para
 a próxima etapa.

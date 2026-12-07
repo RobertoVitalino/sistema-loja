@@ -25,7 +25,7 @@ services:
       - key: LOJA_CNPJ
         value: "68.575.105/0001-02"
       - key: LOJA_ENDERECO
-        sync: false
+        value: "Rua Juvenal José Dias, 418 · CEP 79530-000 · Alcinópolis/MS"
       - key: LOJA_TELEFONE
         value: "(67) 98479-3793"
       - key: FOCUS_NFE_TOKEN
