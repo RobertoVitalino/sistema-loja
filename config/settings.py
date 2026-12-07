@@ -93,10 +93,11 @@ if not DEBUG:
     SECURE_SSL_REDIRECT = os.environ.get("SECURE_SSL_REDIRECT", "1") == "1"
 
 # Dados da loja (aparecem no cabeçalho, comprovantes e na nota fiscal)
-LOJA_NOME = os.environ.get("LOJA_NOME", "Loja de Informática")
-LOJA_CNPJ = os.environ.get("LOJA_CNPJ", "")
-LOJA_ENDERECO = os.environ.get("LOJA_ENDERECO", "")
-LOJA_TELEFONE = os.environ.get("LOJA_TELEFONE", "")
+LOJA_NOME = os.environ.get("LOJA_NOME", "Vitalino Tech")
+LOJA_SLOGAN = os.environ.get("LOJA_SLOGAN", "Transformando ideias em soluções digitais.")
+LOJA_CNPJ = os.environ.get("LOJA_CNPJ", "68.575.105/0001-02")
+LOJA_ENDERECO = os.environ.get("LOJA_ENDERECO", "Mato Grosso do Sul")
+LOJA_TELEFONE = os.environ.get("LOJA_TELEFONE", "(67) 98479-3793")
 
 # Nota fiscal via Focus NFe (https://focusnfe.com.br). Sem token, as vendas
 # ficam com a nota "pendente" e nada é enviado à Sefaz.

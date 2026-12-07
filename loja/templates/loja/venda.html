@@ -1,7 +1,7 @@
-{% extends "loja/base.html" %}{% load humanize %}{% block content %}
+{% extends "loja/base.html" %}{% load humanize static %}{% block content %}
 <div class="row noprint"><h2>Venda {{ v.pk }}</h2><button onclick="print()">Imprimir recibo</button><a class="btn p" href="{% url 'pdv' %}">Nova venda</a></div>
 <div class="two"><div class="recibo">
-<h3 style="text-align:center">{{ LOJA_NOME }}</h3><p style="text-align:center;font-size:13px">{% if LOJA_CNPJ %}CNPJ {{ LOJA_CNPJ }}<br>{% endif %}{{ LOJA_ENDERECO }}{% if LOJA_TELEFONE %}<br>{{ LOJA_TELEFONE }}{% endif %}</p>
+<div class="doc-marca" style="justify-content:center"><img src="{% static 'loja/icon.svg' %}" alt=""><h3 style="margin:0">{{ LOJA_NOME }}</h3></div><p style="text-align:center;font-size:13px">{% if LOJA_CNPJ %}CNPJ {{ LOJA_CNPJ }}<br>{% endif %}{{ LOJA_ENDERECO }}{% if LOJA_TELEFONE %}<br>{{ LOJA_TELEFONE }}{% endif %}</p>
 <p style="font-size:14px">{{ v.data|date:"d/m/Y H:i" }} · Venda {{ v.pk }}<br>Cliente: {{ v.cliente|default:"Consumidor" }}{% if v.cpf_na_nota %} · CPF {{ v.cpf_na_nota }}{% endif %}<br>Vendedor: {{ v.vendedor }}</p>
 <table>{% for i in itens %}<tr><td>{{ i.quantidade }}× {{ i.descricao }}{% if i.numero_serie %}<br><small>Série: {{ i.numero_serie }}</small>{% endif %}{% if i.garantia_ate %}<br><small>Garantia até {{ i.garantia_ate|date:"d/m/Y" }}</small>{% endif %}</td><td class="n">R$ {{ i.total|floatformat:2|intcomma }}</td></tr>{% endfor %}
 {% if v.desconto %}<tr><td>Desconto</td><td class="n">− R$ {{ v.desconto|floatformat:2|intcomma }}</td></tr>{% endif %}

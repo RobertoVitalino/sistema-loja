@@ -1,10 +1,10 @@
 {% load static %}<!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{% block title %}{{ LOJA_NOME }}{% endblock %}</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="{% static 'loja/icon.svg' %}" type="image/svg+xml"><meta name="theme-color" content="#006fe8">
 <link rel="stylesheet" href="{% static 'loja/app.css' %}"></head><body>
 {% if user.is_authenticated %}{% with u=request.resolver_match.url_name %}
-<header><div class="top"><h1><a href="{% url 'painel' %}">{{ LOJA_NOME }}</a></h1>
+<header><div class="top"><a class="marca" href="{% url 'painel' %}" aria-label="{{ LOJA_NOME }} - Painel"><img src="{% static 'loja/icon.svg' %}" alt=""><span><strong>{{ LOJA_NOME }}</strong><small>{{ LOJA_SLOGAN }}</small></span></a>
 <span>{{ user.get_full_name|default:user.username }}</span>
 {% if user.is_staff %}<a class="btn s" href="{% url 'admin:index' %}">Administração</a>{% endif %}
 <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="s">Sair</button></form></div>

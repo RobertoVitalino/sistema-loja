@@ -1,4 +1,4 @@
-# Sistema da Loja de Informática
+# Sistema Vitalino Tech
 
 Sistema web completo para loja de informática e serviços: caixa (PDV), produtos e estoque,
 orçamentos, assistência técnica (OS de bancada), serviços externos como instalação de câmeras,
@@ -58,7 +58,7 @@ Testes: `python manage.py test loja`
 1. Crie uma conta em https://render.com e conecte o GitHub.
 2. Clique em **New > Blueprint** e escolha este repositório. O arquivo `render.yaml` cria o site e o
    banco PostgreSQL.
-3. Preencha `LOJA_CNPJ`, `LOJA_ENDERECO` e `LOJA_TELEFONE` quando o Render pedir.
+3. Preencha `LOJA_ENDERECO` quando o Render pedir (nome, CNPJ e telefone já vêm da Vitalino Tech).
 4. Depois de publicado, abra o **Shell** do serviço e rode `python manage.py createsuperuser`
    para criar o seu usuário de gerente. Os funcionários são criados em `/admin`.
 

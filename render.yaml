@@ -21,13 +21,13 @@ services:
       - key: CSRF_TRUSTED_ORIGINS
         value: "https://*.onrender.com"
       - key: LOJA_NOME
-        value: "Loja de Informática"
+        value: "Vitalino Tech"
       - key: LOJA_CNPJ
-        sync: false
+        value: "68.575.105/0001-02"
       - key: LOJA_ENDERECO
         sync: false
       - key: LOJA_TELEFONE
-        sync: false
+        value: "(67) 98479-3793"
       - key: FOCUS_NFE_TOKEN
         sync: false
       - key: FOCUS_NFE_AMBIENTE

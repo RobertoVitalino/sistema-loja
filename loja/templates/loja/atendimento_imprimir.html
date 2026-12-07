@@ -1,6 +1,6 @@
-{% extends "loja/base.html" %}{% load humanize %}{% block content %}
+{% extends "loja/base.html" %}{% load humanize static %}{% block content %}
 <div class="row noprint"><h2>Serviço {{ a.numero }}</h2><a class="btn" href="{% url 'atendimento' a.pk %}">Voltar</a><button class="p" onclick="print()">Imprimir</button></div>
-<div class="card"><div class="row" style="margin:0"><h3 style="margin-right:auto">{{ LOJA_NOME }}</h3><b>Ordem de serviço externo nº {{ a.numero }}</b></div>
+<div class="card"><div class="row" style="margin:0"><div class="doc-marca" style="margin-right:auto"><img src="{% static 'loja/icon.svg' %}" alt=""><h3 style="margin:0">{{ LOJA_NOME }}</h3></div><b>Ordem de serviço externo nº {{ a.numero }}</b></div>
 <p style="font-size:13px">{% if LOJA_CNPJ %}CNPJ {{ LOJA_CNPJ }} · {% endif %}{{ LOJA_ENDERECO }} {{ LOJA_TELEFONE }}</p>
 <table><tr><td><b>Cliente</b> {{ a.cliente }} · {{ a.cliente.telefone }}</td><td><b>Data</b> {{ a.agendado_para|date:"d/m/Y H:i" }}</td></tr>
 <tr><td><b>Endereço</b> {{ a.endereco }}</td><td><b>Contato no local</b> {{ a.contato_local }}</td></tr>

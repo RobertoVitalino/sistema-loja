@@ -1,9 +1,9 @@
-{% extends "loja/base.html" %}{% load humanize %}{% block content %}
+{% extends "loja/base.html" %}{% load humanize static %}{% block content %}
 <div class="row noprint"><h2>Orçamento {{ o.numero }}</h2><span class="tag t-{{ o.status }}">{{ o.get_status_display }}</span>
 <a class="btn" href="{% url 'orcamento' o.pk %}">Editar</a><button onclick="print()">Imprimir</button></div>
 {% if o.status != 'convertido' %}<form method="post" action="{% url 'orcamento_converter' o.pk %}" class="row noprint card">{% csrf_token %}<b style="margin-right:auto">Cliente aprovou?</b>
 <button name="destino" value="venda">Levar ao caixa (venda)</button><button name="destino" value="servico" class="p">Criar serviço externo</button><button name="destino" value="os">Criar OS de bancada</button></form>{% endif %}
-<div class="card"><div class="row" style="margin:0"><h3 style="margin-right:auto">{{ LOJA_NOME }}</h3><b>Orçamento nº {{ o.numero }}</b></div>
+<div class="card"><div class="row" style="margin:0"><div class="doc-marca" style="margin-right:auto"><img src="{% static 'loja/icon.svg' %}" alt=""><h3 style="margin:0">{{ LOJA_NOME }}</h3></div><b>Orçamento nº {{ o.numero }}</b></div>
 <p style="font-size:13px">{% if LOJA_CNPJ %}CNPJ {{ LOJA_CNPJ }} · {% endif %}{{ LOJA_ENDERECO }} {{ LOJA_TELEFONE }}</p>
 <p><b>Cliente:</b> {{ o.cliente }} {{ o.cliente.telefone }}{% if o.cliente.cpf_cnpj %} · {{ o.cliente.cpf_cnpj }}{% endif %}<br><b>Data:</b> {{ o.data|date:"d/m/Y" }} · <b>Válido até:</b> {{ o.validade|date:"d/m/Y" }}</p>
 <h3>{{ o.titulo }}</h3>

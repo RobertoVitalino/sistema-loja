@@ -1,7 +1,7 @@
-{% extends "loja/base.html" %}{% load humanize %}{% block content %}
+{% extends "loja/base.html" %}{% load humanize static %}{% block content %}
 <div class="row noprint"><h2>Comprovante da OS {{ o.numero }}</h2><a class="btn" href="{% url 'os' o.pk %}">Editar</a><button class="p" onclick="print()">Imprimir</button></div>
 {% for via in "12" %}<div class="card" style="{% if not forloop.first %}border-top:2px dashed #999;{% endif %}">
-<div class="row" style="margin:0"><h3 style="margin-right:auto">{{ LOJA_NOME }}</h3><b>OS nº {{ o.numero }}</b> <span class="mute">· {% if forloop.first %}via do cliente{% else %}via da loja{% endif %}</span></div>
+<div class="row" style="margin:0"><div class="doc-marca" style="margin-right:auto"><img src="{% static 'loja/icon.svg' %}" alt=""><h3 style="margin:0">{{ LOJA_NOME }}</h3></div><b>OS nº {{ o.numero }}</b> <span class="mute">· {% if forloop.first %}via do cliente{% else %}via da loja{% endif %}</span></div>
 <p style="font-size:13px">{% if LOJA_CNPJ %}CNPJ {{ LOJA_CNPJ }} · {% endif %}{{ LOJA_ENDERECO }} {{ LOJA_TELEFONE }}</p>
 <table><tr><td><b>Cliente</b> {{ o.cliente }} · {{ o.cliente.telefone }}</td><td><b>Entrada</b> {{ o.entrada|date:"d/m/Y H:i" }}</td></tr>
 <tr><td><b>Equipamento</b> {{ o.equipamento }} {{ o.marca_modelo }} {% if o.numero_serie %}· série {{ o.numero_serie }}{% endif %}</td><td><b>Previsão</b> {{ o.previsao|date:"d/m/Y"|default:"a combinar" }}</td></tr>
