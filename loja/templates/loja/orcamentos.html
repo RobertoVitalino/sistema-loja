@@ -1,0 +1,7 @@
+{% extends "loja/base.html" %}{% load humanize %}{% block content %}
+<div class="row"><h2>Orçamentos</h2><a class="btn p" href="{% url 'orcamento_novo' %}">Novo orçamento</a></div>
+<form class="row"><select name="status" style="width:auto" onchange="this.form.submit()"><option value="">Todos</option>{% for k, n in STATUS %}<option value="{{ k }}" {% if status == k %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></form>
+<div class="card scroll"><table class="stack"><thead><tr><th>Nº</th><th>Data</th><th>Cliente</th><th>Título</th><th>Validade</th><th>Status</th><th class="n">Total</th></tr></thead><tbody>
+{% for o in orcamentos %}<tr><td><a href="{% url 'orcamento_imprimir' o.pk %}">{{ o.numero }}</a></td><td>{{ o.data|date:"d/m/Y" }}</td><td>{{ o.cliente }}</td><td>{{ o.titulo }}</td>
+<td class="{% if o.status == 'aberto' and o.validade < hoje %}warn{% endif %}">{{ o.validade|date:"d/m/Y" }}</td><td><span class="tag t-{{ o.status }}">{{ o.get_status_display }}</span></td><td class="n">R$ {{ o.total|floatformat:2|intcomma }}</td></tr>
+{% empty %}<tr><td colspan="7" class="mute">Nenhum orçamento.</td></tr>{% endfor %}</tbody></table></div>{% endblock %}

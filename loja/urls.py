@@ -28,3 +28,33 @@ urlpatterns = [
     path("os/<int:pk>/imprimir/", views.os_imprimir, name="os_imprimir"),
     path("relatorios/", views.relatorios, name="relatorios"),
 ]
+
+from . import views_servicos as s  # noqa: E402
+
+urlpatterns += [
+    path("fornecedores/", s.fornecedores, name="fornecedores"),
+    path("fornecedores/novo/", s.fornecedor_form, name="fornecedor_novo"),
+    path("fornecedores/<int:pk>/", s.fornecedor_form, name="fornecedor"),
+    path("orcamentos/", s.orcamentos, name="orcamentos"),
+    path("orcamentos/novo/", s.orcamento_form, name="orcamento_novo"),
+    path("orcamentos/<int:pk>/", s.orcamento_form, name="orcamento"),
+    path("orcamentos/<int:pk>/imprimir/", s.orcamento_imprimir, name="orcamento_imprimir"),
+    path("orcamentos/<int:pk>/converter/", s.orcamento_converter, name="orcamento_converter"),
+    path("servicos/", s.atendimentos, name="atendimentos"),
+    path("servicos/agenda/", s.agenda, name="agenda"),
+    path("servicos/novo/", s.atendimento_form, name="atendimento_novo"),
+    path("servicos/<int:pk>/", s.atendimento_form, name="atendimento"),
+    path("servicos/<int:pk>/status/", s.atendimento_status, name="atendimento_status"),
+    path("servicos/<int:pk>/material/", s.atendimento_material, name="atendimento_material"),
+    path("servicos/<int:pk>/imprimir/", s.atendimento_imprimir, name="atendimento_imprimir"),
+    path("os/<int:pk>/peca/", s.os_peca, name="os_peca"),
+    path("contratos/", s.contratos, name="contratos"),
+    path("contratos/novo/", s.contrato_form, name="contrato_novo"),
+    path("contratos/<int:pk>/", s.contrato_form, name="contrato"),
+    path("contratos/mensalidades/", s.gerar_mensalidades, name="gerar_mensalidades"),
+    path("financeiro/", s.financeiro, name="financeiro"),
+    path("financeiro/novo/", s.lancamento_form, name="lancamento_novo"),
+    path("financeiro/<int:pk>/", s.lancamento_form, name="lancamento"),
+    path("financeiro/<int:pk>/baixar/", s.lancamento_baixar, name="lancamento_baixar"),
+    path("garantia/", s.garantia, name="garantia"),
+]

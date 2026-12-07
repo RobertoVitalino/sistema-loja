@@ -3,7 +3,7 @@
 <div class="two"><div class="recibo">
 <h3 style="text-align:center">{{ LOJA_NOME }}</h3><p style="text-align:center;font-size:13px">{% if LOJA_CNPJ %}CNPJ {{ LOJA_CNPJ }}<br>{% endif %}{{ LOJA_ENDERECO }}{% if LOJA_TELEFONE %}<br>{{ LOJA_TELEFONE }}{% endif %}</p>
 <p style="font-size:14px">{{ v.data|date:"d/m/Y H:i" }} · Venda {{ v.pk }}<br>Cliente: {{ v.cliente|default:"Consumidor" }}{% if v.cpf_na_nota %} · CPF {{ v.cpf_na_nota }}{% endif %}<br>Vendedor: {{ v.vendedor }}</p>
-<table>{% for i in itens %}<tr><td>{{ i.quantidade }}× {{ i.descricao }}</td><td class="n">R$ {{ i.total|floatformat:2|intcomma }}</td></tr>{% endfor %}
+<table>{% for i in itens %}<tr><td>{{ i.quantidade }}× {{ i.descricao }}{% if i.numero_serie %}<br><small>Série: {{ i.numero_serie }}</small>{% endif %}{% if i.garantia_ate %}<br><small>Garantia até {{ i.garantia_ate|date:"d/m/Y" }}</small>{% endif %}</td><td class="n">R$ {{ i.total|floatformat:2|intcomma }}</td></tr>{% endfor %}
 {% if v.desconto %}<tr><td>Desconto</td><td class="n">− R$ {{ v.desconto|floatformat:2|intcomma }}</td></tr>{% endif %}
 <tr><th>Total</th><th class="n" style="font-size:20px">R$ {{ v.total|floatformat:2|intcomma }}</th></tr>
 <tr><td>{{ v.get_forma_pagamento_display }}{% if v.parcelas > 1 %} em {{ v.parcelas }}x{% endif %}</td><td class="n">{% if v.valor_recebido %}R$ {{ v.valor_recebido|floatformat:2|intcomma }}{% endif %}</td></tr>

@@ -1,7 +1,9 @@
 # Sistema da Loja de Informática
 
-Sistema web para a loja: caixa (PDV), produtos e estoque, clientes, ordens de serviço da
-assistência técnica, relatórios e emissão de NFC-e. Feito em Python/Django com PostgreSQL,
+Sistema web completo para loja de informática e serviços: caixa (PDV), produtos e estoque,
+orçamentos, assistência técnica (OS de bancada), serviços externos como instalação de câmeras,
+redes e manutenção, agenda dos técnicos, contratos de manutenção mensal, fornecedores,
+financeiro, consulta de garantia, relatórios e emissão de NFC-e. Feito em Python/Django com PostgreSQL,
 para rodar na nuvem e ser usado por vários computadores ao mesmo tempo, cada funcionário
 com seu login.
 
@@ -15,6 +17,19 @@ com seu login.
 - **Ordens de serviço:** cadastro do equipamento, acessórios, senha, defeito, diagnóstico, técnico,
   valores de mão de obra e peças, previsão de entrega, status (aberta → aguardando aprovação →
   aprovada → em reparo → pronta → entregue) e comprovante em duas vias para assinatura.
+- **Peças na OS:** as peças usadas saem do estoque e somam no valor da OS.
+- **Orçamentos:** itens do estoque ou avulsos (mão de obra, encomenda), impressão para o cliente
+  aprovar e conversão com um clique em venda no caixa, serviço externo ou OS de bancada.
+- **Serviços externos:** instalação de câmeras/CFTV, rede e cabeamento, alarme, manutenção no local.
+  Agenda semanal por técnico, endereço, materiais usados com baixa no estoque e número de série,
+  ordem de serviço impressa para o cliente assinar no local.
+- **Contratos de manutenção:** valor mensal, visitas incluídas, controle de visitas feitas no mês e
+  geração automática das mensalidades em contas a receber.
+- **Garantia:** número de série e data de garantia gravados em cada item vendido ou instalado;
+  consulta por série, cliente, CPF ou número da venda.
+- **Financeiro** (só gerente): contas a pagar e a receber, atrasos e saldo do mês. OS entregues e
+  serviços concluídos entram sozinhos como "a receber".
+- **Fornecedores:** cadastro e vínculo com os produtos.
 - **Clientes:** cadastro com histórico de compras e de ordens de serviço.
 - **Relatórios** (só gerente): faturamento, lucro bruto, vendas por forma de pagamento,
   mais vendidos, vendas por vendedor, serviços entregues e valor parado em estoque.

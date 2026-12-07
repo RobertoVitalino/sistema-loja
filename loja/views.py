@@ -4,6 +4,7 @@ from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
+from django.db import transaction
 from django.db.models import Count, F, Q, Sum
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -13,9 +14,16 @@ from django.views.decorators.http import require_POST
 from . import fiscal
 from .forms import (AbrirCaixaForm, AjusteEstoqueForm, ClienteForm, EntradaEstoqueForm, FecharCaixaForm,
                     OrdemServicoForm, ProdutoForm)
-from .models import Caixa, Cliente, ItemVenda, MovimentoEstoque, OrdemServico, Produto, Venda, mover_estoque
+from .forms import ItemEstoqueForm
+from .models import (Atendimento, Caixa, Cliente, ItemVenda, Lancamento, MovimentoEstoque, Orcamento, OrdemServico,
+                     Produto, Venda, mover_estoque)
 
 gerente = user_passes_test(lambda u: u.is_staff)
+
+
+def _ini(d):
+    """Valores iniciais só para cadastro novo, sem os vazios."""
+    return {k: v for k, v in d.items() if v not in (None, "")}
 
 
 def _dia(d):
@@ -38,6 +46,11 @@ def painel(request):
         "baixo": Produto.objects.filter(ativo=True, servico=False, estoque__lte=F("estoque_minimo")),
         "ultimas": Venda.objects.select_related("cliente", "vendedor")[:8],
         "caixa": Caixa.aberto_de(request.user),
+        "agenda_hoje": Atendimento.objects.filter(agendado_para__gte=_dia(hoje), agendado_para__lt=_dia(hoje + timedelta(days=1)))
+        .exclude(status=Atendimento.CANCELADO).select_related("cliente").prefetch_related("tecnicos").order_by("agendado_para"),
+        "contas": Lancamento.objects.filter(pago_em__isnull=True, vencimento__lte=hoje + timedelta(days=3))
+        .select_related("cliente", "fornecedor")[:10] if request.user.is_staff else [],
+        "orc_abertos": Orcamento.objects.filter(status=Orcamento.ABERTO).count(),
     })
 
 
@@ -49,11 +62,19 @@ def pdv(request):
     if not caixa:
         return redirect("abrir_caixa")
     produtos = [{"id": p.pk, "cod": p.codigo, "nome": p.nome, "cat": p.categoria, "preco": str(p.preco),
-                 "est": None if p.servico else p.estoque}
+                 "est": None if p.servico else p.estoque, "serie": p.controla_serie}
                 for p in Produto.objects.filter(ativo=True)]
+    inicial = {"itens": [], "cliente": "", "desconto": "0", "orcamento": ""}
+    orc = Orcamento.objects.filter(pk=request.GET.get("orcamento") or None).first()
+    if orc:
+        inicial = {"itens": [{"id": i.produto_id, "q": int(i.quantidade), "preco": str(i.preco_unitario)}
+                             for i in orc.itens.all() if i.produto_id],
+                   "cliente": orc.cliente_id, "desconto": str(orc.desconto), "orcamento": orc.pk}
+        if any(not i.produto_id for i in orc.itens.all()):
+            messages.warning(request, "Itens avulsos do orçamento (sem produto cadastrado) não entram no caixa.")
     clientes = [{"id": c.pk, "nome": c.nome, "doc": c.cpf_cnpj} for c in Cliente.objects.all()]
     return render(request, "loja/pdv.html", {"produtos": produtos, "clientes": clientes, "formas": Venda.FORMAS,
-                                             "caixa": caixa, "totais": caixa.totais()})
+                                             "caixa": caixa, "totais": caixa.totais(), "inicial": inicial})
 
 
 @login_required
@@ -100,19 +121,31 @@ def finalizar_venda(request):
         return JsonResponse({"erro": "Abra o caixa antes de vender."}, status=400)
     try:
         d = json.loads(request.body)
-        produtos = Produto.objects.in_bulk([i["id"] for i in d.get("itens", [])])
-        itens = [(produtos[int(i["id"])], int(i["q"]), produtos[int(i["id"])].preco) for i in d.get("itens", [])]
+        produtos = Produto.objects.in_bulk([int(i["id"]) for i in d.get("itens", [])])
+        orc = Orcamento.objects.filter(pk=d.get("orcamento") or None).first()
+        precos_orc = {i.produto_id: i.preco_unitario for i in orc.itens.all()} if orc else {}
+        itens = []
+        for i in d.get("itens", []):
+            p = produtos[int(i["id"])]
+            serie = str(i.get("serie", "")).strip()
+            if p.controla_serie and not serie:
+                raise ValueError(f"Informe o nº de série de {p.nome}.")
+            itens.append((p, int(i["q"]), precos_orc.get(p.pk, p.preco), serie))
         forma = d.get("forma")
         if forma not in dict(Venda.FORMAS):
             raise ValueError("Escolha a forma de pagamento.")
         cliente = Cliente.objects.filter(pk=d.get("cliente") or None).first()
         recebido = _dec(d["recebido"]) if d.get("recebido") not in (None, "") else None
-        venda = Venda.registrar(vendedor=request.user, itens=itens, forma_pagamento=forma,
+        with transaction.atomic():
+            venda = Venda.registrar(vendedor=request.user, itens=itens, forma_pagamento=forma,
                                 desconto=_dec(d.get("desconto")), cliente=cliente, caixa=caixa,
                                 cpf_na_nota=d.get("cpf", ""), valor_recebido=recebido,
                                 parcelas=int(d.get("parcelas") or 1))
-        if recebido is not None and recebido < venda.total:
-            raise ValueError("Valor recebido menor que o total.")
+            if recebido is not None and recebido < venda.total:
+                raise ValueError("Valor recebido menor que o total.")  # desfaz a venda inteira
+        if orc:
+            orc.status = Orcamento.CONVERTIDO
+            orc.save(update_fields=["status"])
     except (KeyError, ValueError, TypeError, json.JSONDecodeError) as e:
         return JsonResponse({"erro": str(e) or "Dados inválidos."}, status=400)
     if d.get("emitir_nota", True):
@@ -206,7 +239,7 @@ def produto_form(request, pk=None):
 
 @login_required
 def entrada_estoque(request):
-    form = EntradaEstoqueForm(request.POST or None, initial={"produto": request.GET.get("produto")})
+    form = EntradaEstoqueForm(request.POST or None, initial=_ini({"produto": request.GET.get("produto")}))
     if form.is_valid():
         p, cd = form.cleaned_data["produto"], form.cleaned_data
         if cd["custo"] is not None:
@@ -290,7 +323,7 @@ def ordens(request):
 def os_form(request, pk=None):
     obj = get_object_or_404(OrdemServico, pk=pk) if pk else None
     form = OrdemServicoForm(request.POST or None, instance=obj,
-                            initial={"cliente": request.GET.get("cliente"), "tecnico": request.user.pk})
+                            initial=None if obj else _ini({"cliente": request.GET.get("cliente"), "tecnico": request.user.pk}))
     if form.is_valid():
         o = form.save()
         messages.success(request, f"OS {o.numero} salva.")
@@ -298,6 +331,8 @@ def os_form(request, pk=None):
             return redirect("os_imprimir", pk=o.pk)
         return redirect("ordens")
     return render(request, "loja/form.html", {"form": form, "voltar": "ordens", "os": obj,
+                                              "item_form": ItemEstoqueForm(),
+                                              "pecas": obj.pecas.select_related("produto") if obj else [],
                                               "titulo": f"OS {obj.numero}" if obj else "Nova ordem de serviço"})
 
 
@@ -336,6 +371,14 @@ def relatorios(request):
     por_vendedor = list(vendas.values("vendedor__username").annotate(t=Sum("total"), n=Count("id")).order_by("-t"))
     os_ent = OrdemServico.objects.filter(entregue_em__gte=_dia(de), entregue_em__lt=_dia(ate + timedelta(days=1)))
     os_total = sum((o.total for o in os_ent), Decimal(0))
+    serv = Atendimento.objects.filter(concluido_em__gte=_dia(de), concluido_em__lt=_dia(ate + timedelta(days=1)))
+    serv_total = sum((a.total for a in serv), Decimal(0))
+    tipos = dict(Atendimento.TIPOS)
+    por_tipo = {}
+    for a in serv:
+        por_tipo[tipos[a.tipo]] = por_tipo.get(tipos[a.tipo], Decimal(0)) + a.total
+    from .models import Contrato
+    recorrente = Contrato.objects.filter(ativo=True).aggregate(t=Sum("valor_mensal"))["t"] or Decimal(0)
     estoque_custo = Produto.objects.filter(servico=False, estoque__gt=0).aggregate(
         t=Sum(F("custo") * F("estoque")))["t"] or Decimal(0)
 
@@ -349,5 +392,6 @@ def relatorios(request):
         "por_forma": com_barra(por_forma, 1),
         "top": com_barra([(t["descricao"], t["q"], t["t"]) for t in top], 2),
         "por_vendedor": por_vendedor, "os_n": os_ent.count(), "os_total": os_total,
-        "estoque_custo": estoque_custo,
+        "estoque_custo": estoque_custo, "serv_n": serv.count(), "serv_total": serv_total,
+        "por_tipo": com_barra(sorted(por_tipo.items(), key=lambda x: -x[1]), 1), "recorrente": recorrente,
     })

@@ -1,0 +1,6 @@
+{% extends "loja/base.html" %}{% block content %}
+<div class="row"><h2>Fornecedores</h2><a class="btn p" href="{% url 'fornecedor_novo' %}">Novo fornecedor</a></div>
+<form class="row"><input name="q" value="{{ q }}" placeholder="Buscar por nome, CNPJ ou contato" style="flex:1;width:auto"><button>Buscar</button></form>
+<div class="card scroll"><table class="stack"><thead><tr><th>Nome</th><th>CNPJ</th><th>Contato</th><th>Telefone</th><th>E-mail</th></tr></thead><tbody>
+{% for f in fornecedores %}<tr><td><a href="{% url 'fornecedor' f.pk %}">{{ f.nome }}</a></td><td>{{ f.cnpj }}</td><td>{{ f.contato }}</td><td>{{ f.telefone }}</td><td>{{ f.email }}</td></tr>
+{% empty %}<tr><td colspan="5" class="mute">Nenhum fornecedor.</td></tr>{% endfor %}</tbody></table></div>{% endblock %}

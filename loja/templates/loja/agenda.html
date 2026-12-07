@@ -1,0 +1,7 @@
+{% extends "loja/base.html" %}{% block content %}
+<div class="row"><h2>Agenda de {{ ini|date:"d/m" }}</h2>
+<a class="btn" href="?semana={{ ant|date:'Y-m-d' }}&tecnico={{ tec }}">‹ Semana anterior</a><a class="btn" href="?tecnico={{ tec }}">Hoje</a><a class="btn" href="?semana={{ prox|date:'Y-m-d' }}&tecnico={{ tec }}">Próxima ›</a>
+<form style="margin:0"><input type="hidden" name="semana" value="{{ ini|date:'Y-m-d' }}"><select name="tecnico" onchange="this.form.submit()" style="width:auto"><option value="">Todos os técnicos</option>{% for t in tecnicos %}<option value="{{ t.pk }}" {% if tec == t.pk|stringformat:"d" %}selected{% endif %}>{{ t.get_full_name|default:t.username }}</option>{% endfor %}</select></form></div>
+<div class="semana">{% for d, nome, lista in dias %}<div class="dia {% if d == hoje %}hoje{% endif %}"><h4>{{ nome }} {{ d|date:"d/m" }}</h4>
+{% for a in lista %}<a class="ev t-{{ a.status }}" href="{% url 'atendimento' a.pk %}"><b>{{ a.agendado_para|date:"H:i" }}</b> {{ a.cliente }}<br>{{ a.get_tipo_display }}<br><span class="mute">{% for t in a.tecnicos.all %}{{ t.get_full_name|default:t.username }}{% if not forloop.last %}, {% endif %}{% endfor %}</span></a>{% endfor %}
+<a class="btn s" style="width:100%" href="{% url 'atendimento_novo' %}?data={{ d|date:'Y-m-d' }}">+ agendar</a></div>{% endfor %}</div>{% endblock %}

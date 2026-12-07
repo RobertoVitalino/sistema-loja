@@ -92,3 +92,110 @@ class FiscalTests(Base):
             fiscal.emitir_nfce(v)
         self.assertEqual(v.nf_status, "autorizada")
         self.assertTrue(v.nf_url.endswith("/arquivos/danfe.html"))
+
+
+from datetime import date  # noqa: E402
+
+from django.utils import timezone  # noqa: E402
+
+from .models import Atendimento, Contrato, Lancamento, Orcamento  # noqa: E402
+
+
+class ServicosTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.cli = Cliente.objects.create(nome="Mercado", endereco="Av. 1")
+        self.client.login(username="g", password="x")
+
+    def test_serie_e_garantia_na_venda(self):
+        self.mouse.controla_serie = True
+        self.mouse.garantia_dias = 365
+        self.mouse.save()
+        self.client.post("/caixa/abrir/", {"valor_inicial": "0"})
+        r = self.client.post("/caixa/finalizar/", {"itens": [{"id": self.mouse.pk, "q": 1}], "forma": "pix"},
+                             content_type="application/json")
+        self.assertEqual(r.status_code, 400)  # sem série
+        r = self.client.post("/caixa/finalizar/", {"itens": [{"id": self.mouse.pk, "q": 1, "serie": "ABC123"}],
+                                                    "forma": "pix"}, content_type="application/json")
+        self.assertEqual(r.status_code, 200, r.content)
+        item = Venda.objects.get().itens.get()
+        self.assertEqual(item.numero_serie, "ABC123")
+        self.assertEqual((item.garantia_ate - timezone.localdate()).days, 365)
+        self.assertContains(self.client.get("/garantia/?q=ABC123"), "ABC123")
+
+    def test_troco_insuficiente_nao_grava_venda(self):
+        self.client.post("/caixa/abrir/", {"valor_inicial": "0"})
+        r = self.client.post("/caixa/finalizar/", {"itens": [{"id": self.mouse.pk, "q": 1}], "forma": "dinheiro",
+                                                    "recebido": "5"}, content_type="application/json")
+        self.assertEqual(r.status_code, 400)
+        self.assertFalse(Venda.objects.exists())
+        self.mouse.refresh_from_db()
+        self.assertEqual(self.mouse.estoque, 5)
+
+    def test_orcamento_vira_servico_com_materiais(self):
+        data = {"cliente": self.cli.pk, "titulo": "4 câmeras", "status": "aberto", "desconto": "0",
+                "condicoes": "", "validade": "",
+                "itens-TOTAL_FORMS": "2", "itens-INITIAL_FORMS": "0", "itens-MIN_NUM_FORMS": "0",
+                "itens-MAX_NUM_FORMS": "1000",
+                "itens-0-produto": self.mouse.pk, "itens-0-quantidade": "2", "itens-0-descricao": "",
+                "itens-0-preco_unitario": "",
+                "itens-1-produto": "", "itens-1-descricao": "Mão de obra", "itens-1-quantidade": "1",
+                "itens-1-preco_unitario": "200"}
+        r = self.client.post("/orcamentos/novo/", data)
+        o = Orcamento.objects.get()
+        self.assertEqual(o.total, Decimal("260.00"))
+        self.assertEqual(self.client.get(f"/orcamentos/{o.pk}/imprimir/").status_code, 200)
+        r = self.client.post(f"/orcamentos/{o.pk}/converter/", {"destino": "servico"})
+        a = Atendimento.objects.get()
+        self.assertRedirects(r, f"/servicos/{a.pk}/")
+        self.assertEqual(a.valor_servico, Decimal("200"))
+        self.assertEqual(a.materiais.get().quantidade, 2)
+        self.mouse.refresh_from_db()
+        self.assertEqual(self.mouse.estoque, 3)
+        # concluir gera conta a receber
+        self.client.post(f"/servicos/{a.pk}/status/", {"status": "concluido"})
+        lanc = Lancamento.objects.get(atendimento=a)
+        self.assertEqual(lanc.valor, Decimal("260.00"))
+        # devolver material
+        m = a.materiais.get()
+        self.client.post(f"/servicos/{a.pk}/material/", {"remover": m.pk})
+        self.mouse.refresh_from_db()
+        self.assertEqual(self.mouse.estoque, 5)
+
+    def test_orcamento_vai_ao_caixa_com_preco_do_orcamento(self):
+        o = Orcamento.objects.create(cliente=self.cli, titulo="Mouse")
+        o.itens.create(produto=self.mouse, quantidade=1, preco_unitario=Decimal("25"))
+        self.client.post("/caixa/abrir/", {"valor_inicial": "0"})
+        self.assertContains(self.client.get(f"/caixa/?orcamento={o.pk}"), "do orçamento")
+        self.client.post("/caixa/finalizar/", {"orcamento": o.pk, "itens": [{"id": self.mouse.pk, "q": 1}],
+                                               "forma": "pix"}, content_type="application/json")
+        self.assertEqual(Venda.objects.get().total, Decimal("25.00"))
+        o.refresh_from_db()
+        self.assertEqual(o.status, Orcamento.CONVERTIDO)
+
+    def test_peca_na_os(self):
+        o = OrdemServico.objects.create(cliente=self.cli, equipamento="PC", defeito="x", valor_servico=50)
+        self.client.post(f"/os/{o.pk}/peca/", {"produto": self.mouse.pk, "quantidade": 1})
+        o.refresh_from_db()
+        self.assertEqual(o.valor_pecas, Decimal("30.00"))
+        self.mouse.refresh_from_db()
+        self.assertEqual(self.mouse.estoque, 4)
+        o.status = OrdemServico.ENTREGUE
+        o.save()
+        self.assertEqual(Lancamento.objects.get(os=o).valor, Decimal("80.00"))
+
+    def test_mensalidades_sem_duplicar(self):
+        Contrato.objects.create(cliente=self.cli, descricao="Suporte", valor_mensal=300, dia_vencimento=31,
+                                inicio=date(2026, 1, 1))
+        self.assertEqual(Contrato.gerar_mensalidades(2026, 2), 1)
+        self.assertEqual(Contrato.gerar_mensalidades(2026, 2), 0)
+        self.assertEqual(Lancamento.objects.get().vencimento, date(2026, 2, 28))
+
+    def test_telas_abrem(self):
+        a = Atendimento.objects.create(cliente=self.cli, agendado_para=timezone.now(), descricao="x")
+        c = Contrato.objects.create(cliente=self.cli, descricao="S", valor_mensal=1)
+        for url in ["/orcamentos/", "/orcamentos/novo/", "/servicos/", "/servicos/agenda/", "/servicos/novo/",
+                    f"/servicos/{a.pk}/", f"/servicos/{a.pk}/imprimir/", "/contratos/", f"/contratos/{c.pk}/",
+                    "/financeiro/", "/financeiro/novo/", "/fornecedores/", "/fornecedores/novo/", "/garantia/?q=Mer",
+                    "/relatorios/", "/", f"/clientes/{self.cli.pk}/"]:
+            self.assertEqual(self.client.get(url).status_code, 200, url)

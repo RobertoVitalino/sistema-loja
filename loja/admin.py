@@ -51,3 +51,39 @@ class MovAdmin(admin.ModelAdmin):
 
 
 admin.site.register(Caixa)
+
+from .models import (Atendimento, Contrato, Fornecedor, ItemOrcamento, Lancamento, MaterialAtendimento,  # noqa: E402
+                     Orcamento, PecaOS)
+
+
+class ItemOrcInline(admin.TabularInline):
+    model = ItemOrcamento
+    extra = 0
+
+
+@admin.register(Orcamento)
+class OrcAdmin(admin.ModelAdmin):
+    list_display = ["numero", "cliente", "titulo", "status", "data"]
+    list_filter = ["status"]
+    inlines = [ItemOrcInline]
+
+
+class MatInline(admin.TabularInline):
+    model = MaterialAtendimento
+    extra = 0
+
+
+@admin.register(Atendimento)
+class AtendAdmin(admin.ModelAdmin):
+    list_display = ["numero", "cliente", "tipo", "agendado_para", "status"]
+    list_filter = ["status", "tipo"]
+    inlines = [MatInline]
+
+
+@admin.register(Lancamento)
+class LancAdmin(admin.ModelAdmin):
+    list_display = ["vencimento", "descricao", "tipo", "valor", "pago_em"]
+    list_filter = ["tipo", "categoria"]
+
+
+admin.site.register([Fornecedor, Contrato, PecaOS])

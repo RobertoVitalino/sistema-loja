@@ -7,6 +7,7 @@
 <tr><td><b>Equipamento</b> {{ o.equipamento }} {{ o.marca_modelo }} {% if o.numero_serie %}· série {{ o.numero_serie }}{% endif %}</td><td><b>Previsão</b> {{ o.previsao|date:"d/m/Y"|default:"a combinar" }}</td></tr>
 <tr><td colspan="2"><b>Acessórios</b> {{ o.acessorios|default:"nenhum" }}</td></tr>
 <tr><td colspan="2"><b>Defeito relatado</b> {{ o.defeito }}</td></tr>
+{% if o.pecas.exists %}<tr><td colspan="2"><b>Peças</b> {% for p in o.pecas.all %}{{ p.quantidade }}× {{ p.produto }}{% if p.numero_serie %} (série {{ p.numero_serie }}){% endif %} R$ {{ p.total|floatformat:2|intcomma }}{% if not forloop.last %}; {% endif %}{% endfor %}</td></tr>{% endif %}
 {% if o.diagnostico %}<tr><td colspan="2"><b>Serviço</b> {{ o.diagnostico }}</td></tr>{% endif %}
 <tr><td><b>Status</b> {{ o.get_status_display }}</td><td><b>Valor</b> R$ {{ o.total|floatformat:2|intcomma }}</td></tr></table>
 <p style="font-size:12px">Garantia de {{ o.garantia_dias }} dias sobre o serviço. Equipamentos não retirados em 90 dias após o aviso de pronto poderão ser descartados conforme a lei. A loja não se responsabiliza por dados não salvos.</p>

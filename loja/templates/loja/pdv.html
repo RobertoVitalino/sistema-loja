@@ -3,7 +3,7 @@
 <div class="card"><div class="row" style="margin:0"><h2>Caixa</h2><span class="mute">Aberto às {{ caixa.aberto_em|date:"H:i" }} · vendido R$ {{ totais.total|floatformat:2|intcomma }}</span><a class="btn s" href="{% url 'fechar_caixa' %}">Fechar caixa</a></div>
 <input id="busca" placeholder="Leia o código de barras ou busque pelo nome (F2)" autocomplete="off" autofocus>
 <div class="grid" id="grid"></div></div>
-<div class="card cart"><h3>Venda atual</h3><div id="itens"></div>
+<div class="card cart"><h3>Venda atual{% if inicial.orcamento %} · do orçamento{% endif %}</h3><div id="itens"></div>
 <label>Cliente<select id="cliente"><option value="">Consumidor (sem cadastro)</option>{% for c in clientes %}<option value="{{ c.id }}">{{ c.nome }}</option>{% endfor %}</select></label>
 <label>CPF na nota (opcional)<input id="cpf" inputmode="numeric" placeholder="000.000.000-00"></label>
 <div class="row" style="margin:0"><label style="flex:1">Pagamento<select id="forma">{% for k, n in formas %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select></label>
@@ -14,26 +14,28 @@
 <label class="row" style="margin:0;color:inherit"><input type="checkbox" id="nota" checked> Emitir NFC-e</label>
 <p id="erro" class="warn" hidden></p>
 <div class="row" style="margin:0"><button id="limpar">Limpar</button><button class="p" id="fechar" style="flex:1" disabled>Finalizar venda (F9)</button></div></div></div>
-{{ produtos|json_script:"produtos" }}{% endblock %}
+{{ produtos|json_script:"produtos" }}{{ inicial|json_script:"inicial" }}{% endblock %}
 {% block scripts %}<script>
 {
 const P=JSON.parse(document.getElementById('produtos').textContent);
 const $=id=>document.getElementById(id);
 const R=v=>(+v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let cart=[];
-const total=()=>Math.max(0,cart.reduce((s,i)=>s+i.q*+i.p.preco,0)-(+$('desconto').value||0));
+let cart=[];const INI=JSON.parse(document.getElementById('inicial').textContent);
+const preco=i=>+(i.preco??i.p.preco);
+const total=()=>Math.max(0,cart.reduce((s,i)=>s+i.q*preco(i),0)-(+$('desconto').value||0));
 function grid(){const q=$('busca').value.trim().toLowerCase();
  const l=P.filter(p=>!q||(p.nome+' '+p.cod+' '+p.cat).toLowerCase().includes(q)).slice(0,120);
  $('grid').innerHTML=l.map(p=>`<button class="prod" data-id="${p.id}" ${p.est===0?'disabled':''}><b>${R(p.preco)}</b>${esc(p.nome)}<small>${p.est===null?'Serviço':p.est+' em estoque'}</small></button>`).join('')||'<p class="mute">Nada encontrado.</p>'}
 function itens(){
- $('itens').innerHTML=cart.length?cart.map((i,k)=>`<div class="ci"><span>${esc(i.p.nome)}<br><small class="mute">${R(i.p.preco)} cada</small></span><span class="qty"><button class="s" data-k="${k}" data-d="-1" aria-label="Menos">−</button>${i.q}<button class="s" data-k="${k}" data-d="1" aria-label="Mais">+</button></span><b class="n">${R(i.q*i.p.preco)}</b></div>`).join(''):'<p class="mute">Toque num produto ou leia o código de barras.</p>';
+ $('itens').innerHTML=cart.length?cart.map((i,k)=>`<div class="ci"><span>${esc(i.p.nome)}<br><small class="mute">${R(preco(i))} cada</small>${i.p.serie?`<input class="serie" data-k="${k}" value="${esc(i.serie||'')}" placeholder="Nº de série${i.q>1?' (separe por vírgula)':''}" style="min-height:36px;margin-top:4px">`:''}</span><span class="qty"><button class="s" data-k="${k}" data-d="-1" aria-label="Menos">−</button>${i.q}<button class="s" data-k="${k}" data-d="1" aria-label="Mais">+</button></span><b class="n">${R(i.q*preco(i))}</b></div>`).join(''):'<p class="mute">Toque num produto ou leia o código de barras.</p>';
  $('total').textContent=R(total());$('fechar').disabled=!cart.length;
  const rec=+$('recebido').value;$('troco').textContent=$('forma').value==='dinheiro'&&rec>=total()&&cart.length?'Troco: '+R(rec-total()):'';}
 function add(p){if(!p)return;const i=cart.find(i=>i.p.id===p.id);const q=(i?i.q:0)+1;if(p.est!==null&&q>p.est){erro(`Só há ${p.est} de ${p.nome} em estoque.`);return}i?i.q++:cart.push({p,q:1});erro('');itens()}
 function erro(m){$('erro').textContent=m;$('erro').hidden=!m}
 $('grid').onclick=e=>{const b=e.target.closest('[data-id]');if(b)add(P.find(p=>p.id==b.dataset.id))};
 $('itens').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const i=cart[b.dataset.k];i.q+=+b.dataset.d;if(i.p.est!==null&&i.q>i.p.est)i.q=i.p.est;if(i.q<1)cart.splice(b.dataset.k,1);itens()};
+$('itens').oninput=e=>{if(e.target.classList.contains('serie'))cart[e.target.dataset.k].serie=e.target.value};
 $('busca').oninput=grid;
 $('busca').onkeydown=e=>{if(e.key!=='Enter')return;e.preventDefault();const v=$('busca').value.trim();const p=P.find(p=>p.cod===v);
  if(p){add(p);$('busca').value='';grid()}else{const l=P.filter(p=>(p.nome+' '+p.cod).toLowerCase().includes(v.toLowerCase()));if(l.length===1){add(l[0]);$('busca').value='';grid()}}};
@@ -44,11 +46,13 @@ document.addEventListener('keydown',e=>{if(e.key==='F2'){e.preventDefault();$('b
 $('fechar').onclick=async()=>{
  $('fechar').disabled=true;erro('');
  const csrf=document.cookie.split('; ').find(c=>c.startsWith('csrftoken='))?.split('=')[1]||'';
- const body={itens:cart.map(i=>({id:i.p.id,q:i.q})),forma:$('forma').value,desconto:$('desconto').value,cliente:$('cliente').value,cpf:$('cpf').value,
+ const body={orcamento:INI.orcamento,itens:cart.map(i=>({id:i.p.id,q:i.q,serie:i.serie||''})),forma:$('forma').value,desconto:$('desconto').value,cliente:$('cliente').value,cpf:$('cpf').value,
   recebido:$('forma').value==='dinheiro'?$('recebido').value:'',parcelas:$('parcelas').value,emitir_nota:$('nota').checked};
  try{const r=await fetch('{% url "finalizar_venda" %}',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':csrf},body:JSON.stringify(body)});
   const d=await r.json();if(d.ok){location.href=d.url}else{erro(d.erro||'Não foi possível finalizar.');$('fechar').disabled=false}}
  catch(e){erro('Sem conexão com o servidor. Tente de novo.');$('fechar').disabled=false}};
+INI.itens.forEach(x=>{const p=P.find(p=>p.id===x.id);if(p)cart.push({p,q:x.q,preco:x.preco})});
+if(INI.cliente)$('cliente').value=INI.cliente;$('desconto').value=INI.desconto;
 $('forma').onchange();grid();itens();
 }
 </script>{% endblock %}

@@ -46,3 +46,14 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
 @media print{header,nav,.noprint,.msgs{display:none!important}body{background:#fff}main{padding:0}.card,.recibo{border:0}}
 [hidden]{display:none!important}
 .cart label.row{display:flex;gap:8px;font-size:16px;color:var(--ink)}
+@media(min-width:1000px){nav{flex-wrap:wrap;overflow:visible}nav a{padding:9px 12px;font-size:14px}}
+.semana{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.dia{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;min-height:220px}
+.dia.hoje{border:2px solid var(--or)}.dia h4{margin:0 0 8px;font:600 15px Outfit,Inter,sans-serif}
+.ev{display:block;background:#d4ecfa;border-radius:8px;padding:6px 8px;margin-bottom:6px;font-size:13px;color:var(--ink);text-decoration:none}
+.ev.t-execucao{background:#ffe3cc}.ev.t-concluido{background:#d6f5e1}
+.t-agendado{background:#d4ecfa;color:#0b4c75}.t-execucao{background:#ffe3cc;color:#8a3a00}.t-concluido,.t-convertido{background:#d6f5e1;color:#13532e}.t-aprovado{background:#d4ecfa;color:#0b4c75}.t-recusado{background:#ffe0d9;color:#8a1d0a}
+.f ul{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6px 16px}.f ul label{color:var(--ink);font-size:15px;display:flex;gap:6px;align-items:center}
+.f p:has(ul){grid-column:1/-1}
+@media(max-width:900px){.semana{grid-template-columns:1fr}.dia{min-height:0}}
+.fs td{padding:4px}.fs input,.fs select{min-height:38px;padding:4px 8px}

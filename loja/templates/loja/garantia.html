@@ -1,0 +1,11 @@
+{% extends "loja/base.html" %}{% block content %}
+<div class="row"><h2>Consultar garantia</h2></div>
+<form class="row"><input name="q" value="{{ q }}" placeholder="Nº de série, nome do cliente, CPF ou nº da venda" style="flex:1;width:auto" autofocus><button class="p">Consultar</button></form>
+{% if q %}<div class="card scroll"><h3>Produtos vendidos</h3><table class="stack"><thead><tr><th>Venda</th><th>Data</th><th>Cliente</th><th>Produto</th><th>Série</th><th>Garantia</th></tr></thead><tbody>
+{% for i in vendas %}<tr><td><a href="{% url 'venda' i.venda_id %}">{{ i.venda_id }}</a></td><td>{{ i.venda.data|date:"d/m/Y" }}</td><td>{{ i.venda.cliente|default:"Consumidor" }}</td><td>{{ i.descricao }}</td><td>{{ i.numero_serie }}</td>
+<td>{% if i.garantia_ate %}{% if i.garantia_ate >= hoje %}<span class="ok">até {{ i.garantia_ate|date:"d/m/Y" }}</span>{% else %}<span class="warn">vencida em {{ i.garantia_ate|date:"d/m/Y" }}</span>{% endif %}{% else %}sem garantia{% endif %}</td></tr>
+{% empty %}<tr><td colspan="6" class="mute">Nada encontrado.</td></tr>{% endfor %}</tbody></table></div>
+<div class="two"><div class="card"><h3>Equipamentos instalados</h3><table>{% for m in materiais %}<tr><td><a href="{% url 'atendimento' m.atendimento_id %}">Serviço {{ m.atendimento.numero }}</a></td><td>{{ m.atendimento.cliente }}</td><td>{{ m.produto }} {{ m.numero_serie }}</td><td>{{ m.atendimento.concluido_em|date:"d/m/Y"|default:"em andamento" }}</td></tr>{% empty %}<tr><td class="mute">Nada encontrado.</td></tr>{% endfor %}</table></div>
+<div class="card"><h3>Serviços entregues</h3><table>{% for o in ordens %}<tr><td><a href="{% url 'os' o.pk %}">OS {{ o.numero }}</a></td><td>{{ o.cliente }}</td><td>{{ o.equipamento }}</td><td>entregue {{ o.entregue_em|date:"d/m/Y" }} · {{ o.garantia_dias }} dias</td></tr>{% endfor %}
+{% for a in servicos %}<tr><td><a href="{% url 'atendimento' a.pk %}">Serviço {{ a.numero }}</a></td><td>{{ a.cliente }}</td><td>{{ a.get_tipo_display }}</td><td>concluído {{ a.concluido_em|date:"d/m/Y" }} · {{ a.garantia_dias }} dias</td></tr>{% endfor %}
+{% if not ordens and not servicos %}<tr><td class="mute">Nada encontrado.</td></tr>{% endif %}</table></div></div>{% endif %}{% endblock %}

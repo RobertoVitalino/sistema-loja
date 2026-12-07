@@ -1,0 +1,10 @@
+{% extends "loja/base.html" %}{% block content %}
+<div class="row"><h2>{% if o %}Orçamento {{ o.numero }}{% else %}Novo orçamento{% endif %}</h2>{% if o %}<a class="btn" href="{% url 'orcamento_imprimir' o.pk %}">Ver / imprimir</a>{% endif %}<a class="btn" href="{% url 'orcamentos' %}">Voltar</a></div>
+<form method="post">{% csrf_token %}
+<div class="card">{{ form.non_field_errors }}<div class="f">{{ form.as_p }}</div></div>
+<div class="card"><h3>Itens</h3><p class="mute">Escolha um produto do estoque ou deixe o produto vazio e escreva a descrição (mão de obra, item sob encomenda). Preço vazio usa o preço de venda do produto.</p>
+{{ fs.management_form }}{{ fs.non_form_errors }}
+<div class="scroll"><table class="fs"><tr><th>Produto</th><th>Descrição</th><th>Qtd.</th><th>Preço unit.</th><th>Remover</th></tr>
+{% for f in fs %}<tr>{% for h in f.hidden_fields %}{{ h }}{% endfor %}<td>{{ f.produto }}{{ f.produto.errors }}</td><td>{{ f.descricao }}</td><td style="width:90px">{{ f.quantidade }}</td><td style="width:130px">{{ f.preco_unitario }}</td><td>{% if f.instance.pk %}{{ f.DELETE }}{% endif %}</td></tr>{% endfor %}</table></div>
+<p class="mute">Precisa de mais linhas? Salve e abra de novo: aparecem 4 linhas em branco a cada vez.</p></div>
+<div class="row" style="justify-content:flex-end"><button class="p">Salvar orçamento</button></div></form>{% endblock %}

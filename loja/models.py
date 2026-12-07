@@ -1,3 +1,4 @@
+from datetime import timedelta
 from decimal import Decimal
 
 from django.conf import settings
@@ -18,6 +19,8 @@ class Produto(models.Model):
     estoque = models.IntegerField(default=0)
     estoque_minimo = models.IntegerField("estoque mínimo", default=0)
     garantia_dias = models.PositiveIntegerField("garantia (dias)", default=90)
+    controla_serie = models.BooleanField("pedir nº de série na venda", default=False)
+    fornecedor = models.ForeignKey("Fornecedor", on_delete=models.SET_NULL, null=True, blank=True)
     # Dados fiscais (o contador informa)
     ncm = models.CharField("NCM", max_length=8, blank=True)
     cfop = models.CharField("CFOP", max_length=4, default="5102")
@@ -159,12 +162,13 @@ class Venda(models.Model):
     @transaction.atomic
     def registrar(cls, *, vendedor, itens, forma_pagamento, desconto=D0, cliente=None,
                   cpf_na_nota="", valor_recebido=None, parcelas=1, caixa=None):
-        """itens: lista de (produto, quantidade, preço unitário). Valida estoque e dá baixa."""
+        """itens: lista de (produto, quantidade, preço unitário[, nº de série]). Valida estoque e dá baixa."""
+        itens = [tuple(i) + ("",) * (4 - len(i)) for i in itens]
         if not itens:
             raise ValueError("A venda não tem itens.")
-        produtos = {p.pk: p for p in Produto.objects.select_for_update().filter(pk__in=[p.pk for p, _, _ in itens])}
+        produtos = {p.pk: p for p in Produto.objects.select_for_update().filter(pk__in=[i[0].pk for i in itens])}
         subtotal = D0
-        for produto, qtd, preco in itens:
+        for produto, qtd, preco, _ in itens:
             p = produtos[produto.pk]
             if qtd <= 0:
                 raise ValueError(f"Quantidade inválida para {p.nome}.")
@@ -178,10 +182,12 @@ class Venda(models.Model):
                                    forma_pagamento=forma_pagamento, parcelas=parcelas, caixa=caixa,
                                    subtotal=subtotal, desconto=desconto, total=subtotal - desconto,
                                    valor_recebido=valor_recebido)
-        for produto, qtd, preco in itens:
+        hoje = timezone.localdate()
+        for produto, qtd, preco, serie in itens:
             p = produtos[produto.pk]
             ItemVenda.objects.create(venda=venda, produto=p, descricao=p.nome, quantidade=qtd,
-                                     preco_unitario=preco, custo_unitario=p.custo)
+                                     preco_unitario=preco, custo_unitario=p.custo, numero_serie=serie or "",
+                                     garantia_ate=hoje + timedelta(days=p.garantia_dias) if p.garantia_dias else None)
             mover_estoque(p, -qtd, MovimentoEstoque.VENDA, vendedor, f"Venda {venda.pk}")
         return venda
 
@@ -202,6 +208,8 @@ class ItemVenda(models.Model):
     quantidade = models.PositiveIntegerField()
     preco_unitario = models.DecimalField(max_digits=10, decimal_places=2)
     custo_unitario = models.DecimalField(max_digits=10, decimal_places=2, default=D0)
+    numero_serie = models.CharField("nº de série", max_length=200, blank=True)
+    garantia_ate = models.DateField(null=True, blank=True)
 
     @property
     def total(self):
@@ -260,4 +268,258 @@ class OrdemServico(models.Model):
                 return super().save(*args, **kwargs)
         if self.status == self.ENTREGUE and not self.entregue_em:
             self.entregue_em = timezone.now()
+            super().save(*args, **kwargs)
+            Lancamento.gerar_recebimento(self.total, f"OS {self.numero}", self.cliente, os=self,
+                                         forma=self.forma_pagamento)
+            return
         return super().save(*args, **kwargs)
+
+    def recalcular_pecas(self):
+        self.valor_pecas = sum((p.total for p in self.pecas.all()), D0)
+        OrdemServico.objects.filter(pk=self.pk).update(valor_pecas=self.valor_pecas)
+
+
+class PecaOS(models.Model):
+    """Peça do estoque usada numa OS (dá baixa no estoque)."""
+    os = models.ForeignKey(OrdemServico, on_delete=models.CASCADE, related_name="pecas")
+    produto = models.ForeignKey(Produto, on_delete=models.PROTECT)
+    quantidade = models.PositiveIntegerField(default=1)
+    preco_unitario = models.DecimalField(max_digits=10, decimal_places=2)
+    numero_serie = models.CharField("nº de série", max_length=120, blank=True)
+
+    @property
+    def total(self):
+        return self.preco_unitario * self.quantidade
+
+
+class Fornecedor(models.Model):
+    nome = models.CharField(max_length=200)
+    cnpj = models.CharField("CNPJ/CPF", max_length=20, blank=True)
+    contato = models.CharField("pessoa de contato", max_length=100, blank=True)
+    telefone = models.CharField(max_length=30, blank=True)
+    email = models.EmailField(blank=True)
+    site = models.CharField(max_length=200, blank=True)
+    observacoes = models.TextField("observações", blank=True)
+
+    class Meta:
+        ordering = ["nome"]
+        verbose_name_plural = "fornecedores"
+
+    def __str__(self):
+        return self.nome
+
+
+class Orcamento(models.Model):
+    ABERTO, APROVADO, RECUSADO, CONVERTIDO = "aberto", "aprovado", "recusado", "convertido"
+    STATUS = [(ABERTO, "Aguardando cliente"), (APROVADO, "Aprovado"), (RECUSADO, "Recusado"),
+              (CONVERTIDO, "Convertido em venda/serviço")]
+    numero = models.PositiveIntegerField("nº", unique=True, editable=False)
+    cliente = models.ForeignKey(Cliente, on_delete=models.PROTECT, related_name="orcamentos")
+    titulo = models.CharField("título", max_length=150, help_text="Ex.: Instalação de 4 câmeras")
+    data = models.DateTimeField(default=timezone.now)
+    validade = models.DateField(null=True, blank=True)
+    status = models.CharField(max_length=10, choices=STATUS, default=ABERTO)
+    desconto = models.DecimalField(max_digits=10, decimal_places=2, default=D0)
+    condicoes = models.TextField("condições / observações", blank=True,
+                                 default="Pagamento: 50% na aprovação e 50% na conclusão. Garantia de 90 dias.")
+    vendedor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
+
+    class Meta:
+        ordering = ["-numero"]
+        verbose_name = "orçamento"
+
+    def __str__(self):
+        return f"Orçamento {self.numero}"
+
+    @property
+    def subtotal(self):
+        return sum((i.total for i in self.itens.all()), D0)
+
+    @property
+    def total(self):
+        return self.subtotal - self.desconto
+
+    def save(self, *args, **kwargs):
+        if not self.numero:
+            ultimo = Orcamento.objects.aggregate(m=models.Max("numero"))["m"]
+            self.numero = (ultimo or 0) + 1
+            if not self.validade:
+                self.validade = timezone.localdate() + timedelta(days=10)
+        return super().save(*args, **kwargs)
+
+
+class ItemOrcamento(models.Model):
+    orcamento = models.ForeignKey(Orcamento, on_delete=models.CASCADE, related_name="itens")
+    produto = models.ForeignKey(Produto, on_delete=models.PROTECT, null=True, blank=True,
+                                help_text="Deixe vazio para mão de obra ou item avulso")
+    descricao = models.CharField("descrição", max_length=200, blank=True)
+    quantidade = models.DecimalField(max_digits=8, decimal_places=2, default=1)
+    preco_unitario = models.DecimalField("preço unitário", max_digits=10, decimal_places=2, null=True, blank=True)
+
+    def save(self, *args, **kwargs):
+        if self.produto and not self.descricao:
+            self.descricao = self.produto.nome
+        if self.produto and self.preco_unitario is None:
+            self.preco_unitario = self.produto.preco
+        self.preco_unitario = self.preco_unitario or D0
+        return super().save(*args, **kwargs)
+
+    @property
+    def total(self):
+        return (self.preco_unitario or D0) * self.quantidade
+
+
+class Contrato(models.Model):
+    cliente = models.ForeignKey(Cliente, on_delete=models.PROTECT, related_name="contratos")
+    descricao = models.CharField("descrição", max_length=200,
+                                 help_text="Ex.: Suporte mensal a 10 computadores e monitoramento de câmeras")
+    valor_mensal = models.DecimalField("valor mensal", max_digits=10, decimal_places=2)
+    dia_vencimento = models.PositiveSmallIntegerField("dia de vencimento", default=10)
+    visitas_mes = models.PositiveSmallIntegerField("visitas incluídas por mês", default=1)
+    inicio = models.DateField("início", default=timezone.localdate)
+    fim = models.DateField(null=True, blank=True)
+    ativo = models.BooleanField(default=True)
+    observacoes = models.TextField("observações", blank=True)
+
+    class Meta:
+        ordering = ["cliente__nome"]
+
+    def __str__(self):
+        return f"{self.cliente} · {self.descricao}"
+
+    def visitas_no_mes(self, ano, mes):
+        return self.atendimentos.filter(agendado_para__year=ano, agendado_para__month=mes).exclude(
+            status=Atendimento.CANCELADO).count()
+
+    @classmethod
+    def gerar_mensalidades(cls, ano, mes):
+        """Cria as contas a receber do mês para os contratos ativos (não duplica)."""
+        import calendar
+        from datetime import date
+        criadas = 0
+        ultimo_dia = calendar.monthrange(ano, mes)[1]
+        for c in cls.objects.filter(ativo=True, inicio__lte=date(ano, mes, ultimo_dia)):
+            if c.fim and c.fim < date(ano, mes, 1):
+                continue
+            ref = f"{mes:02d}/{ano}"
+            if Lancamento.objects.filter(contrato=c, competencia=ref).exists():
+                continue
+            Lancamento.objects.create(tipo=Lancamento.RECEBER, descricao=f"Mensalidade {ref} · {c.descricao}",
+                                      categoria="Contratos", cliente=c.cliente, contrato=c, competencia=ref,
+                                      valor=c.valor_mensal, vencimento=date(ano, mes, min(c.dia_vencimento, ultimo_dia)))
+            criadas += 1
+        return criadas
+
+
+class Atendimento(models.Model):
+    """Serviço em campo: instalação de câmeras, rede, manutenção no cliente etc."""
+    TIPOS = [("cameras", "Instalação de câmeras / CFTV"), ("rede", "Rede e cabeamento"),
+             ("manutencao", "Manutenção / suporte no local"), ("alarme", "Alarme e cerca elétrica"),
+             ("instalacao", "Instalação de equipamentos"), ("outro", "Outro")]
+    AGENDADO, EXECUCAO, CONCLUIDO, CANCELADO = "agendado", "execucao", "concluido", "cancelado"
+    STATUS = [(AGENDADO, "Agendado"), (EXECUCAO, "Em execução"), (CONCLUIDO, "Concluído"), (CANCELADO, "Cancelado")]
+    numero = models.PositiveIntegerField("nº", unique=True, editable=False)
+    cliente = models.ForeignKey(Cliente, on_delete=models.PROTECT, related_name="atendimentos")
+    tipo = models.CharField(max_length=12, choices=TIPOS, default="cameras")
+    endereco = models.CharField("endereço do serviço", max_length=250, blank=True)
+    contato_local = models.CharField("contato no local", max_length=120, blank=True)
+    agendado_para = models.DateTimeField("data e hora")
+    duracao_horas = models.DecimalField("duração prevista (h)", max_digits=4, decimal_places=1, default=2)
+    tecnicos = models.ManyToManyField(settings.AUTH_USER_MODEL, blank=True, related_name="atendimentos",
+                                      verbose_name="técnicos")
+    descricao = models.TextField("o que deve ser feito")
+    relatorio = models.TextField("o que foi feito", blank=True)
+    status = models.CharField(max_length=10, choices=STATUS, default=AGENDADO)
+    valor_servico = models.DecimalField("mão de obra", max_digits=10, decimal_places=2, default=D0)
+    deslocamento = models.DecimalField("taxa de deslocamento", max_digits=10, decimal_places=2, default=D0)
+    contrato = models.ForeignKey(Contrato, on_delete=models.SET_NULL, null=True, blank=True,
+                                 related_name="atendimentos", help_text="Se for visita de contrato")
+    orcamento = models.ForeignKey(Orcamento, on_delete=models.SET_NULL, null=True, blank=True)
+    garantia_dias = models.PositiveIntegerField("garantia (dias)", default=90)
+    forma_pagamento = models.CharField(max_length=10, choices=Venda.FORMAS, blank=True)
+    concluido_em = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-agendado_para"]
+        verbose_name = "serviço em campo"
+        verbose_name_plural = "serviços em campo"
+
+    def __str__(self):
+        return f"Serviço {self.numero}"
+
+    @property
+    def valor_materiais(self):
+        return sum((m.total for m in self.materiais.all()), D0)
+
+    @property
+    def total(self):
+        return self.valor_servico + self.deslocamento + self.valor_materiais
+
+    @property
+    def fim_previsto(self):
+        return self.agendado_para + timedelta(hours=float(self.duracao_horas))
+
+    def save(self, *args, **kwargs):
+        if not self.numero:
+            ultimo = Atendimento.objects.aggregate(m=models.Max("numero"))["m"]
+            self.numero = (ultimo or 0) + 1
+        concluir = self.status == self.CONCLUIDO and not self.concluido_em
+        if concluir:
+            self.concluido_em = timezone.now()
+        super().save(*args, **kwargs)
+        if concluir:
+            Lancamento.gerar_recebimento(self.total, f"Serviço {self.numero} · {self.get_tipo_display()}",
+                                         self.cliente, atendimento=self, forma=self.forma_pagamento)
+
+
+class MaterialAtendimento(models.Model):
+    atendimento = models.ForeignKey(Atendimento, on_delete=models.CASCADE, related_name="materiais")
+    produto = models.ForeignKey(Produto, on_delete=models.PROTECT)
+    quantidade = models.PositiveIntegerField(default=1)
+    preco_unitario = models.DecimalField(max_digits=10, decimal_places=2)
+    numero_serie = models.CharField("nº de série", max_length=200, blank=True)
+
+    @property
+    def total(self):
+        return self.preco_unitario * self.quantidade
+
+
+class Lancamento(models.Model):
+    """Conta a pagar ou a receber."""
+    RECEBER, PAGAR = "receber", "pagar"
+    TIPOS = [(RECEBER, "A receber"), (PAGAR, "A pagar")]
+    tipo = models.CharField(max_length=8, choices=TIPOS)
+    descricao = models.CharField("descrição", max_length=200)
+    categoria = models.CharField(max_length=60, blank=True,
+                                 help_text="Ex.: Aluguel, Fornecedores, Salários, Contratos, Serviços")
+    cliente = models.ForeignKey(Cliente, on_delete=models.SET_NULL, null=True, blank=True)
+    fornecedor = models.ForeignKey(Fornecedor, on_delete=models.SET_NULL, null=True, blank=True)
+    valor = models.DecimalField(max_digits=10, decimal_places=2)
+    vencimento = models.DateField(default=timezone.localdate)
+    pago_em = models.DateField("pago/recebido em", null=True, blank=True)
+    forma_pagamento = models.CharField(max_length=15, choices=Venda.FORMAS + [("boleto", "Boleto"),
+                                       ("transferencia", "Transferência")], blank=True)
+    competencia = models.CharField(max_length=7, blank=True)
+    contrato = models.ForeignKey(Contrato, on_delete=models.SET_NULL, null=True, blank=True)
+    os = models.ForeignKey(OrdemServico, on_delete=models.SET_NULL, null=True, blank=True)
+    atendimento = models.ForeignKey(Atendimento, on_delete=models.SET_NULL, null=True, blank=True)
+    observacoes = models.TextField("observações", blank=True)
+
+    class Meta:
+        ordering = ["vencimento"]
+        verbose_name = "lançamento financeiro"
+        verbose_name_plural = "lançamentos financeiros"
+
+    def __str__(self):
+        return self.descricao
+
+    @property
+    def atrasado(self):
+        return not self.pago_em and self.vencimento < timezone.localdate()
+
+    @classmethod
+    def gerar_recebimento(cls, valor, descricao, cliente, forma="", **origem):
+        if not valor or cls.objects.filter(**origem).exists():
+            return None
+        return cls.objects.create(tipo=cls.RECEBER, descricao=descricao, categoria="Serviços", cliente=cliente,
+                                  valor=valor, forma_pagamento=forma or "", **origem)
