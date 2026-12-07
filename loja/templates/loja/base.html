@@ -1,0 +1,23 @@
+{% load static %}<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}{{ LOJA_NOME }}{% endblock %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'loja/app.css' %}"></head><body>
+{% if user.is_authenticated %}{% with u=request.resolver_match.url_name %}
+<header><div class="top"><h1><a href="{% url 'painel' %}">{{ LOJA_NOME }}</a></h1>
+<span>{{ user.get_full_name|default:user.username }}</span>
+{% if user.is_staff %}<a class="btn s" href="{% url 'admin:index' %}">Administração</a>{% endif %}
+<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="s">Sair</button></form></div>
+<nav>
+<a href="{% url 'painel' %}" class="{% if u == 'painel' %}on{% endif %}">Painel</a>
+<a href="{% url 'pdv' %}" class="{% if u in 'pdv abrir_caixa fechar_caixa' %}on{% endif %}">Caixa</a>
+<a href="{% url 'vendas' %}" class="{% if u == 'vendas' or u == 'venda' %}on{% endif %}">Vendas</a>
+<a href="{% url 'produtos' %}" class="{% if u in 'produtos produto produto_novo entrada_estoque ajuste_estoque historico_estoque' %}on{% endif %}">Produtos e estoque</a>
+<a href="{% url 'clientes' %}" class="{% if u in 'clientes cliente cliente_novo' %}on{% endif %}">Clientes</a>
+<a href="{% url 'ordens' %}" class="{% if u in 'ordens os os_nova os_imprimir' %}on{% endif %}">Ordens de serviço</a>
+{% if user.is_staff %}<a href="{% url 'relatorios' %}" class="{% if u == 'relatorios' %}on{% endif %}">Relatórios</a>{% endif %}
+</nav></header>{% endwith %}{% endif %}
+<main>{% if messages %}<ul class="msgs">{% for m in messages %}<li class="{{ m.tags }}">{{ m }}</li>{% endfor %}</ul>{% endif %}
+{% block content %}{% endblock %}</main>
+{% block scripts %}{% endblock %}
+</body></html>

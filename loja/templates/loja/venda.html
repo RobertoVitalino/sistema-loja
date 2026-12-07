@@ -1,0 +1,23 @@
+{% extends "loja/base.html" %}{% load humanize %}{% block content %}
+<div class="row noprint"><h2>Venda {{ v.pk }}</h2><button onclick="print()">Imprimir recibo</button><a class="btn p" href="{% url 'pdv' %}">Nova venda</a></div>
+<div class="two"><div class="recibo">
+<h3 style="text-align:center">{{ LOJA_NOME }}</h3><p style="text-align:center;font-size:13px">{% if LOJA_CNPJ %}CNPJ {{ LOJA_CNPJ }}<br>{% endif %}{{ LOJA_ENDERECO }}{% if LOJA_TELEFONE %}<br>{{ LOJA_TELEFONE }}{% endif %}</p>
+<p style="font-size:14px">{{ v.data|date:"d/m/Y H:i" }} · Venda {{ v.pk }}<br>Cliente: {{ v.cliente|default:"Consumidor" }}{% if v.cpf_na_nota %} · CPF {{ v.cpf_na_nota }}{% endif %}<br>Vendedor: {{ v.vendedor }}</p>
+<table>{% for i in itens %}<tr><td>{{ i.quantidade }}× {{ i.descricao }}</td><td class="n">R$ {{ i.total|floatformat:2|intcomma }}</td></tr>{% endfor %}
+{% if v.desconto %}<tr><td>Desconto</td><td class="n">− R$ {{ v.desconto|floatformat:2|intcomma }}</td></tr>{% endif %}
+<tr><th>Total</th><th class="n" style="font-size:20px">R$ {{ v.total|floatformat:2|intcomma }}</th></tr>
+<tr><td>{{ v.get_forma_pagamento_display }}{% if v.parcelas > 1 %} em {{ v.parcelas }}x{% endif %}</td><td class="n">{% if v.valor_recebido %}R$ {{ v.valor_recebido|floatformat:2|intcomma }}{% endif %}</td></tr>
+{% if v.troco %}<tr><td>Troco</td><td class="n">R$ {{ v.troco|floatformat:2|intcomma }}</td></tr>{% endif %}</table>
+<p style="font-size:12px;text-align:center">Este recibo não é documento fiscal.{% if v.status == 'cancelada' %}<br><b>VENDA CANCELADA</b>{% endif %}</p></div>
+<div class="card noprint"><h3>Nota fiscal (NFC-e)</h3>
+<p><span class="tag t-{{ v.nf_status }}">{{ v.get_nf_status_display }}</span></p>
+{% if v.nf_url %}<p><a class="btn" href="{{ v.nf_url }}" target="_blank" rel="noopener">Abrir DANFE para imprimir</a></p>{% endif %}
+{% if v.nf_chave %}<p style="font-size:13px;word-break:break-all">Chave: {{ v.nf_chave }}</p>{% endif %}
+{% if v.nf_mensagem %}<p class="mute">{{ v.nf_mensagem }}</p>{% endif %}
+{% if not fiscal_ativo %}<p class="mute">A emissão de nota ainda não está ligada. Falta configurar o emissor (Focus NFe) com o certificado digital da loja.</p>
+{% elif v.status == 'finalizada' and v.nf_status != 'autorizada' and v.nf_status != 'processando' %}<form method="post" action="{% url 'venda_nota' v.pk %}">{% csrf_token %}<button class="p">Emitir NFC-e</button></form>{% endif %}
+{% if user.is_staff and v.status == 'finalizada' %}<h3 style="margin-top:22px">Cancelar venda</h3>
+<form method="post" action="{% url 'venda_cancelar' v.pk %}" style="display:grid;gap:8px">{% csrf_token %}
+{% if v.nf_status == 'autorizada' %}<label>Justificativa para a Sefaz (mín. 15 letras)<input name="justificativa" minlength="15" required></label>{% endif %}
+<button>Cancelar venda e devolver ao estoque</button></form>{% endif %}
+</div></div>{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "loja/base.html" %}{% load humanize %}{% block content %}
+<div class="row"><h2>Fechar caixa</h2></div>
+<div class="two"><div class="card"><h3>Resumo desde {{ caixa.aberto_em|date:"d/m H:i" }}</h3><table>
+<tr><td>Troco inicial</td><td class="n">R$ {{ caixa.valor_inicial|floatformat:2|intcomma }}</td></tr>
+{% for f, v in totais.por_forma.items %}<tr><td>{% for k, n in formas.items %}{% if k == f %}{{ n }}{% endif %}{% endfor %}</td><td class="n">R$ {{ v|floatformat:2|intcomma }}</td></tr>{% endfor %}
+<tr><th>Total vendido ({{ totais.quantidade }} vendas)</th><th class="n">R$ {{ totais.total|floatformat:2|intcomma }}</th></tr>
+<tr><th>Dinheiro esperado na gaveta</th><th class="n">R$ {{ totais.dinheiro_esperado|floatformat:2|intcomma }}</th></tr></table></div>
+<form method="post" class="card">{% csrf_token %}<div class="f">{{ form.as_p }}</div>
+<div class="row" style="justify-content:flex-end;margin:16px 0 0"><button class="p">Fechar caixa</button></div></form></div>
+{% endblock %}

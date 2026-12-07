@@ -1,0 +1,5 @@
+{% extends "loja/base.html" %}{% load humanize %}{% block content %}
+<div class="row"><h2>Vendas</h2><form class="row" style="margin:0"><input type="date" name="de" value="{{ de }}" style="width:auto"><input type="date" name="ate" value="{{ ate }}" style="width:auto"><button>Filtrar</button></form></div>
+<div class="card scroll"><table class="stack"><thead><tr><th>Nº</th><th>Data</th><th>Cliente</th><th>Vendedor</th><th>Pagamento</th><th>Nota</th><th class="n">Total</th></tr></thead><tbody>
+{% for v in vendas %}<tr><td><a href="{% url 'venda' v.pk %}">{{ v.pk }}</a></td><td>{{ v.data|date:"d/m/Y H:i" }}</td><td>{{ v.cliente|default:"Consumidor" }}</td><td>{{ v.vendedor }}</td><td>{{ v.get_forma_pagamento_display }}{% if v.status == 'cancelada' %} <span class="tag t-cancelada">cancelada</span>{% endif %}</td><td><span class="tag t-{{ v.nf_status }}">{{ v.get_nf_status_display }}</span></td><td class="n">R$ {{ v.total|floatformat:2|intcomma }}</td></tr>
+{% empty %}<tr><td colspan="7" class="mute">Nenhuma venda no período.</td></tr>{% endfor %}</tbody></table></div>{% endblock %}

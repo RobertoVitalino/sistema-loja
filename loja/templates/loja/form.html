@@ -1,0 +1,10 @@
+{% extends "loja/base.html" %}{% load humanize %}{% block content %}
+<div class="row"><h2>{{ titulo }}</h2>
+{% if os %}<a class="btn" href="{% url 'os_imprimir' os.pk %}">Imprimir comprovante</a>{% endif %}
+{% if voltar %}<a class="btn" href="{% url voltar %}">Voltar</a>{% endif %}</div>
+<form method="post" class="card">{% csrf_token %}
+{{ form.non_field_errors }}<div class="f">{{ form.as_p }}</div>
+<div class="row" style="justify-content:flex-end;margin:16px 0 0"><button class="p">{{ botao|default:"Salvar" }}</button></div></form>
+{% if compras %}<div class="two"><div class="card"><h3>Compras</h3><table>{% for v in compras %}<tr><td><a href="{% url 'venda' v.pk %}">{{ v.data|date:"d/m/Y" }}</a></td><td class="n">R$ {{ v.total|floatformat:2|intcomma }}</td></tr>{% endfor %}</table></div>
+<div class="card"><h3>Ordens de serviço</h3><table>{% for o in ordens %}<tr><td><a href="{% url 'os' o.pk %}">OS {{ o.numero }}</a></td><td>{{ o.equipamento }}</td><td><span class="tag t-{{ o.status }}">{{ o.get_status_display }}</span></td></tr>{% empty %}<tr><td class="mute">Nenhuma.</td></tr>{% endfor %}</table></div></div>{% endif %}
+{% endblock %}

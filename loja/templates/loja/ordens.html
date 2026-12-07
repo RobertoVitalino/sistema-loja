@@ -1,0 +1,10 @@
+{% extends "loja/base.html" %}{% load humanize %}{% block content %}
+<div class="row"><h2>Ordens de serviço</h2><a class="btn p" href="{% url 'os_nova' %}">Nova OS</a></div>
+<form class="row"><select name="status" style="width:auto" onchange="this.form.submit()"><option value="andamento" {% if status == 'andamento' %}selected{% endif %}>Em andamento</option><option value="" {% if not status %}selected{% endif %}>Todas</option>
+{% for k, n in STATUS %}<option value="{{ k }}" {% if status == k %}selected{% endif %}>{{ n }}</option>{% endfor %}</select>
+<input name="q" value="{{ q }}" placeholder="Cliente, equipamento, nº da OS ou de série" style="flex:1;width:auto"><button>Buscar</button></form>
+<div class="card scroll"><table class="stack"><thead><tr><th>Nº</th><th>Entrada</th><th>Cliente</th><th>Equipamento</th><th>Status</th><th>Previsão</th><th class="n">Valor</th><th></th></tr></thead><tbody>
+{% for o in ordens %}<tr><td><a href="{% url 'os' o.pk %}">{{ o.numero }}</a></td><td>{{ o.entrada|date:"d/m H:i" }}</td><td>{{ o.cliente }}<br><span class="mute">{{ o.cliente.telefone }}</span></td><td>{{ o.equipamento }} {{ o.marca_modelo }}<br><span class="mute">{{ o.defeito|truncatechars:60 }}</span></td>
+<td><span class="tag t-{{ o.status }}">{{ o.get_status_display }}</span></td><td class="{% if o.previsao and o.previsao < hoje and o.status != 'entregue' %}warn{% endif %}">{{ o.previsao|date:"d/m"|default:"" }}</td><td class="n">R$ {{ o.total|floatformat:2|intcomma }}</td>
+<td class="n">{% if o.proximo_status %}<form method="post" action="{% url 'os_avancar' o.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="s">Avançar</button></form>{% endif %} <a href="{% url 'os_imprimir' o.pk %}">Imprimir</a></td></tr>
+{% empty %}<tr><td colspan="8" class="mute">Nenhuma OS.</td></tr>{% endfor %}</tbody></table></div>{% endblock %}
