@@ -49,6 +49,7 @@ Usuários com "Membro da equipe" (is_staff) são gerentes: veem relatórios e po
 ```bash
 python -m venv .venv && source .venv/bin/activate   # no Windows: .venv\Scripts\activate
 pip install -r requirements.txt
+export DEBUG=1                      # no Windows: set DEBUG=1  (só no computador de testes!)
 python manage.py migrate
 python manage.py dados_exemplo      # cria produtos de exemplo e os usuários gerente/vendedor
 python manage.py runserver
@@ -66,6 +67,32 @@ Testes: `python manage.py test loja`
 3. Nome, CNPJ, endereço e telefone da Vitalino Tech já vêm preenchidos (dá para mudar nas variáveis de ambiente).
 4. Depois de publicado, abra o **Shell** do serviço e rode `python manage.py createsuperuser`
    para criar o seu usuário de gerente. Os funcionários são criados em `/admin`.
+
+## Segurança
+
+- **Login:** senhas com no mínimo 10 caracteres, guardadas com Argon2 (não dá para recuperar a senha a
+  partir do banco). Após 5 tentativas erradas em 15 minutos, o usuário fica bloqueado por 15 minutos.
+  A sessão expira após 2 horas sem uso e ao fechar o navegador.
+- **Verificação em duas etapas** (app autenticador no celular) obrigatória para gerentes, opcional para
+  os demais, com 8 códigos de emergência. Se alguém perder o celular, o gerente apaga o registro em
+  Administração > Verificações em duas etapas e a pessoa configura de novo.
+- **Perfis:** Gerente (tudo), Vendedor (caixa, vendas, orçamentos, clientes, abertura de OS) e Técnico
+  (OS, serviços externos, agenda, peças e materiais). Telas não liberadas são bloqueadas no servidor,
+  não só escondidas do menu. Crie os usuários em Administração e coloque no grupo "Vendedor" ou
+  "Técnico"; marque "Membro da equipe" só para gerentes.
+- **Auditoria:** login, falhas, bloqueios, vendas, descontos, cancelamentos, mudanças de preço e custo,
+  ajustes de estoque, notas lançadas, contas baixadas, mudanças de usuários e permissões e cópias de
+  segurança ficam registrados com usuário, data e IP, e não podem ser alterados nem apagados.
+- **Na internet:** só HTTPS, com HSTS, cookies seguros (`__Host-`, HttpOnly, SameSite), política de
+  conteúdo (CSP), proteção contra clickjacking, CSRF em todos os formulários, consultas ao banco só pelo
+  ORM (sem SQL montado à mão) e páginas com dados que não ficam no cache do navegador.
+- **Nota fiscal:** o XML é lido com `defusedxml` (protege contra XXE e "bomba de XML") e limitado a 5 MB.
+  O certificado digital A1 **não fica no sistema nem no GitHub**: ele é enviado só para a Focus NFe.
+  Tokens e senhas ficam em variáveis de ambiente, nunca no código.
+- **Backups:** o banco do Render faz recuperação para qualquer momento dos últimos 3 dias (7 no plano
+  Pro) e permite exportar cópias. Em Auditoria, o gerente baixa uma cópia completa dos dados quando quiser.
+- **Atualizações:** bibliotecas com versão fixa; o Dependabot do GitHub abre aviso quando sai correção e
+  o GitHub Actions roda os testes e o `pip-audit` (vulnerabilidades conhecidas) toda semana.
 
 ## Ligar a nota fiscal (NFC-e)
 

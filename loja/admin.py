@@ -105,3 +105,40 @@ class NotaAdmin(admin.ModelAdmin):
 
 
 admin.site.register([Configuracao, MargemCategoria, ProdutoFornecedor])
+
+from .models import Auditoria, SegundoFator, TentativaLogin  # noqa: E402
+
+
+class SomenteLeitura(admin.ModelAdmin):
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(Auditoria)
+class AuditoriaAdmin(SomenteLeitura):
+    list_display = ["data", "usuario_nome", "acao", "objeto", "ip"]
+    list_filter = ["acao"]
+    search_fields = ["usuario_nome", "objeto", "detalhe"]
+
+
+@admin.register(TentativaLogin)
+class TentativaAdmin(SomenteLeitura):
+    list_display = ["data", "usuario", "ip", "sucesso"]
+    list_filter = ["sucesso"]
+
+
+@admin.register(SegundoFator)
+class SegundoFatorAdmin(admin.ModelAdmin):
+    """Para quem perdeu o celular: o gerente apaga o registro e a pessoa configura de novo."""
+    list_display = ["usuario", "ativo", "criado_em"]
+    fields = ["usuario", "ativo", "criado_em"]
+    readonly_fields = ["usuario", "ativo", "criado_em"]
+
+    def has_add_permission(self, request):
+        return False

@@ -1,0 +1,12 @@
+# Avisa (e abre PR) quando sair atualização das bibliotecas, principalmente de segurança
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: monthly

@@ -671,3 +671,57 @@ class ItemNotaEntrada(models.Model):
     def custo_unitario(self):
         q = self.quantidade * self.fator
         return (self.custo_total / q).quantize(Decimal("0.01")) if q else D0
+
+
+# ---------------- Segurança ----------------
+
+class TentativaLogin(models.Model):
+    usuario = models.CharField(max_length=150, db_index=True)
+    ip = models.GenericIPAddressField(null=True, db_index=True)
+    sucesso = models.BooleanField(default=False)
+    data = models.DateTimeField(default=timezone.now, db_index=True)
+
+    class Meta:
+        ordering = ["-data"]
+        verbose_name = "tentativa de login"
+        verbose_name_plural = "tentativas de login"
+
+
+class SegundoFator(models.Model):
+    """Verificação em duas etapas (TOTP, app autenticador)."""
+    usuario = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="segundo_fator")
+    segredo = models.CharField(max_length=64)
+    ativo = models.BooleanField(default=False)
+    ultimo_passo = models.BigIntegerField(default=0, help_text="impede reutilizar o mesmo código")
+    codigos_reserva = models.JSONField(default=list, blank=True, help_text="hashes dos códigos de emergência")
+    criado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "verificação em duas etapas"
+        verbose_name_plural = "verificações em duas etapas"
+
+
+class Auditoria(models.Model):
+    data = models.DateTimeField(default=timezone.now, db_index=True)
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+    usuario_nome = models.CharField(max_length=150, blank=True)
+    acao = models.CharField("ação", max_length=60, db_index=True)
+    objeto = models.CharField(max_length=200, blank=True)
+    detalhe = models.TextField(blank=True)
+    ip = models.GenericIPAddressField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-data"]
+        verbose_name = "registro de auditoria"
+        verbose_name_plural = "registros de auditoria"
+
+    def __str__(self):
+        return f"{self.data:%d/%m/%Y %H:%M} {self.usuario_nome} {self.acao}"
+
+    def save(self, *args, **kwargs):
+        if self.pk:
+            raise ValueError("Registros de auditoria não podem ser alterados.")
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValueError("Registros de auditoria não podem ser apagados.")

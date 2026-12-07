@@ -1,0 +1,24 @@
+{% extends "loja/base.html" %}{% block content %}
+<div class="row"><h2>Minha conta e segurança</h2><a class="btn" href="{% url 'trocar_senha' %}">Trocar senha</a></div>
+{% if messages %}{% endif %}
+<div class="card" style="max-width:720px">
+<h3>Verificação em duas etapas</h3>
+{% if codigos %}
+<p class="ok">Ativada! A partir de agora o sistema pede o código do celular ao entrar.</p>
+<p><b>Anote estes códigos de emergência e guarde em lugar seguro.</b> Cada um funciona uma vez, se você perder o celular. Eles não aparecem de novo.</p>
+<pre style="font-size:20px;line-height:1.8;background:var(--sky);padding:14px;border-radius:12px">{% for c in codigos %}{{ c }}{% if forloop.counter|divisibleby:2 %}
+{% else %}    {% endif %}{% endfor %}</pre>
+<a class="btn p" href="{% url 'painel' %}">Continuar</a>
+{% elif ativo %}
+<p class="ok">Ativada.</p><p class="mute">Restam {{ restantes }} códigos de emergência.</p>
+{% if erro %}<p class="warn">{{ erro }}</p>{% endif %}
+<form method="post" class="row">{% csrf_token %}<input type="hidden" name="acao" value="refazer"><input type="password" name="senha" placeholder="Sua senha" required autocomplete="current-password" style="flex:1;width:auto"><button>Trocar de celular / gerar novos códigos</button></form>
+{% else %}
+<p>Protege sua conta mesmo se alguém descobrir sua senha. {% if user.is_staff %}<b>Obrigatória para gerentes.</b>{% endif %}</p>
+<ol><li>Instale no celular um app autenticador: Google Authenticator, Microsoft Authenticator ou Authy.</li>
+<li>No app, toque em adicionar e aponte a câmera para o código abaixo.</li><li>Digite o código de 6 números que aparecer no app.</li></ol>
+<div class="row" style="align-items:flex-start;gap:24px"><img src="{{ qr }}" alt="QR code para o app autenticador" width="220" height="220" style="background:#fff;border-radius:12px;border:1px solid var(--line)">
+<div style="flex:1;min-width:220px"><p class="mute">Não consegue ler? Digite esta chave no app:</p><p style="font:600 18px ui-monospace,monospace;word-break:break-all">{{ segredo }}</p>
+{% if erro %}<p class="warn">{{ erro }}</p>{% endif %}
+<form method="post" style="display:grid;gap:10px">{% csrf_token %}<input name="codigo" inputmode="numeric" autocomplete="one-time-code" required maxlength="7" placeholder="Código de 6 números" style="font-size:20px"><button class="p">Ativar</button></form></div></div>
+{% endif %}</div>{% endblock %}

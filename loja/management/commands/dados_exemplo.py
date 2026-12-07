@@ -72,4 +72,7 @@ class Command(BaseCommand):
         if not OrdemServico.objects.exists():
             OrdemServico.objects.create(cliente=ana, equipamento="Notebook", marca_modelo="Dell Inspiron 15",
                                         acessorios="Carregador", defeito="Não liga")
+        from django.contrib.auth.models import Group
+        User.objects.get(username="vendedor").groups.add(Group.objects.get_or_create(name="Vendedor")[0])
         self.stdout.write(self.style.SUCCESS("Pronto. Usuários: gerente / vendedor, senha troque-esta-senha"))
+        self.stdout.write(self.style.WARNING("Só para testes! Em produção crie usuários com senhas fortes."))

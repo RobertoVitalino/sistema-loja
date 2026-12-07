@@ -133,3 +133,42 @@ def config_precos(request):
         messages.success(request, "Regras de preço salvas.")
         return redirect("config_precos")
     return render(request, "loja/config_precos.html", {"form": form, "fs": fs})
+
+
+# ---------- Auditoria e cópia de segurança ----------
+
+@gerente
+def auditoria(request):
+    from .models import Auditoria
+    qs = Auditoria.objects.all()
+    acao, q = request.GET.get("acao", ""), request.GET.get("q", "")
+    if acao:
+        qs = qs.filter(acao=acao)
+    if q:
+        from django.db.models import Q
+        qs = qs.filter(Q(usuario_nome__icontains=q) | Q(objeto__icontains=q) | Q(detalhe__icontains=q))
+    acoes = Auditoria.objects.values_list("acao", flat=True).distinct().order_by("acao")
+    return render(request, "loja/auditoria.html", {"registros": qs[:500], "acao": acao, "q": q, "acoes": acoes})
+
+
+@gerente
+@require_POST
+def backup(request):
+    """Baixa uma cópia completa dos dados (JSON compactado). Guarde em local seguro."""
+    import gzip
+    import io
+
+    from django.core.management import call_command
+    from django.http import HttpResponse
+    from django.utils import timezone
+
+    from .seguranca import auditar
+    buf = io.StringIO()
+    call_command("dumpdata", exclude=["contenttypes", "auth.permission", "sessions", "admin.logentry"],
+                 natural_foreign=True, natural_primary=True, stdout=buf)
+    dados = gzip.compress(buf.getvalue().encode())
+    auditar("backup_baixado", "", f"{len(dados)} bytes")
+    nome = f"backup-loja-{timezone.localtime():%Y-%m-%d-%H%M}.json.gz"
+    resp = HttpResponse(dados, content_type="application/gzip")
+    resp["Content-Disposition"] = f'attachment; filename="{nome}"'
+    return resp

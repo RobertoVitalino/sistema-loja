@@ -2,9 +2,9 @@
 <div class="card" style="max-width:420px;margin:8vh auto">
 <div class="doc-marca" style="margin-bottom:14px"><img src="{% static 'loja/icon.svg' %}" alt="" style="width:48px;height:48px;border-radius:14px"><div><h2 style="margin:0">{{ LOJA_NOME }}</h2><span class="mute">{{ LOJA_SLOGAN }}</span></div></div>
 <span class="selo">Sistema da loja</span><p class="mute">Entre com seu usuário.</p>
-{% if form.errors %}<p class="warn">Usuário ou senha incorretos.</p>{% endif %}
+{% if erro %}<p class="warn">{{ erro }}</p>{% endif %}{% if messages %}{% for m in messages %}<p class="warn">{{ m }}</p>{% endfor %}{% endif %}
 <form method="post" style="display:grid;gap:12px">{% csrf_token %}
-<label>Usuário<input name="username" autofocus required autocomplete="username"></label>
+<label>Usuário<input name="username" autofocus required autocomplete="username" autocapitalize="none"></label>
 <label>Senha<input name="password" type="password" required autocomplete="current-password"></label>
 <input type="hidden" name="next" value="{{ next }}"><button class="p">Entrar</button></form></div>
 {% endblock %}

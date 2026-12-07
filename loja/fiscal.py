@@ -113,7 +113,8 @@ def emitir_nfce(venda):
             venda.nf_status = "autorizada"
             venda.nf_chave = resp.get("chave_nfe", "")
             caminho = resp.get("caminho_danfe", "")
-            venda.nf_url = (_url(caminho) if caminho.startswith("/") else caminho)
+            url = _url(caminho) if caminho.startswith("/") else caminho
+            venda.nf_url = url if url.startswith("https://") else ""  # só aceita link seguro
             venda.nf_mensagem = resp.get("mensagem_sefaz", "")
         elif status in ("processando_autorizacao", ""):
             venda.nf_status = "processando" if r.ok else "erro"

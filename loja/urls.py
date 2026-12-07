@@ -68,3 +68,8 @@ urlpatterns += [
     path("notas/<int:pk>/descartar/", n.nota_excluir, name="nota_excluir"),
     path("precos/", n.config_precos, name="config_precos"),
 ]
+
+urlpatterns += [
+    path("auditoria/", n.auditoria, name="auditoria"),
+    path("auditoria/backup/", n.backup, name="backup"),
+]

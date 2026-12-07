@@ -1,0 +1,24 @@
+# Roda os testes e a checagem de vulnerabilidades a cada envio de código
+name: testes
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "0 11 * * 1"  # toda segunda-feira, para pegar vulnerabilidades novas
+permissions:
+  contents: read
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt pip-audit
+      - run: python manage.py test loja
+      - run: pip-audit -r requirements.txt
+      - run: python manage.py check --deploy --fail-level ERROR
+        env:
+          SECRET_KEY: ci-somente-para-checagem-${{ github.run_id }}-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+          ALLOWED_HOSTS: exemplo.onrender.com

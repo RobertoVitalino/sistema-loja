@@ -4,3 +4,9 @@ db.sqlite3
 staticfiles/
 .env
 .venv/
+# Nunca enviar certificados ou chaves
+*.pfx
+*.p12
+*.pem
+*.key
+backup-loja-*.json.gz

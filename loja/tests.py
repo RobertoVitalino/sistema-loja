@@ -10,7 +10,9 @@ from .models import Caixa, Cliente, MovimentoEstoque, OrdemServico, Produto, Ven
 
 class Base(TestCase):
     def setUp(self):
+        from .models import SegundoFator
         self.u = get_user_model().objects.create_user("g", password="x", is_staff=True)
+        SegundoFator.objects.create(usuario=self.u, segredo="JBSWY3DPEHPK3PXP", ativo=True)
         self.mouse = Produto.objects.create(codigo="1", nome="Mouse", custo=10, preco=Decimal("30.00"), estoque=5)
         self.serv = Produto.objects.create(codigo="S", nome="Formatação", servico=True, preco=100)
 
@@ -306,3 +308,124 @@ class NotaEntradaTests(Base):
         self.assertEqual(self.client.get("/precos/").status_code, 200)
         self.assertEqual(self.client.get("/notas/").status_code, 200)
         self.assertEqual(self.client.get("/notas/importar/").status_code, 200)
+
+
+
+import pyotp  # noqa: E402
+from django.contrib.auth.models import Group  # noqa: E402
+
+from .models import Auditoria, SegundoFator, TentativaLogin  # noqa: E402
+
+
+class SegurancaTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.vend = User.objects.create_user("vend", password="Senha-forte-123")
+        self.vend.groups.add(Group.objects.get_or_create(name="Vendedor")[0])
+        self.tec = User.objects.create_user("tec", password="Senha-forte-123")
+        self.tec.groups.add(Group.objects.get_or_create(name="Técnico")[0])
+        self.ger = User.objects.create_user("ger", password="Senha-forte-123", is_staff=True)
+
+    def _entrar(self, u, senha="Senha-forte-123", **extra):
+        return self.client.post("/entrar/", {"username": u, "password": senha}, **extra)
+
+    def test_bloqueio_apos_5_erros(self):
+        for _ in range(5):
+            self._entrar("vend", "errada")
+        r = self._entrar("vend")  # senha certa, mas bloqueado
+        self.assertContains(r, "bloqueado")
+        self.assertNotIn("_auth_user_id", self.client.session)
+        self.assertTrue(Auditoria.objects.filter(acao="login_bloqueado").exists())
+
+    def test_perfis(self):
+        self.client.force_login(self.vend)
+        self.assertEqual(self.client.get("/caixa/abrir/").status_code, 200)
+        for url in ["/financeiro/", "/relatorios/", "/notas/importar/", "/produtos/novo/", "/auditoria/",
+                    "/fornecedores/", "/admin/"]:
+            self.assertIn(self.client.get(url).status_code, (403, 302), url)
+        self.assertEqual(self.client.get("/financeiro/").status_code, 403)
+        self.client.force_login(self.tec)
+        self.assertEqual(self.client.get("/servicos/agenda/").status_code, 200)
+        self.assertEqual(self.client.get("/caixa/").status_code, 403)
+        self.assertTrue(Auditoria.objects.filter(acao="acesso_negado").exists())
+
+    def test_menu_esconde_telas_sem_permissao(self):
+        self.client.force_login(self.vend)
+        r = self.client.get("/")
+        self.assertNotContains(r, ">Financeiro<")
+        self.assertContains(r, ">Caixa<")
+
+    def test_gerente_obrigado_a_ativar_2fa(self):
+        self.client.force_login(self.ger)
+        self.assertRedirects(self.client.get("/financeiro/"), "/seguranca/duas-etapas/")
+        r = self.client.get("/seguranca/duas-etapas/")
+        self.assertContains(r, "data:image/svg+xml")
+        sf = SegundoFator.objects.get(usuario=self.ger)
+        r = self.client.post("/seguranca/duas-etapas/", {"codigo": pyotp.TOTP(sf.segredo).now()})
+        self.assertContains(r, "códigos de emergência")
+        self.assertEqual(self.client.get("/financeiro/").status_code, 200)
+
+    def test_login_com_2fa(self):
+        sf = SegundoFator.objects.create(usuario=self.ger, segredo=pyotp.random_base32(), ativo=True)
+        r = self._entrar("ger")
+        self.assertRedirects(r, "/entrar/codigo/")
+        self.assertNotIn("_auth_user_id", self.client.session)
+        self.assertContains(self.client.post("/entrar/codigo/", {"codigo": "000000"}), "incorreto")
+        codigo = pyotp.TOTP(sf.segredo).now()
+        self.assertRedirects(self.client.post("/entrar/codigo/", {"codigo": codigo}), "/")
+        self.assertIn("_auth_user_id", self.client.session)
+        # o mesmo código não serve duas vezes
+        self.client.logout()
+        self._entrar("ger")
+        self.assertContains(self.client.post("/entrar/codigo/", {"codigo": codigo}), "incorreto")
+
+    def test_codigo_de_emergencia(self):
+        from django.contrib.auth.hashers import make_password
+        SegundoFator.objects.create(usuario=self.ger, segredo=pyotp.random_base32(), ativo=True,
+                                    codigos_reserva=[make_password("ABCD1234")])
+        self._entrar("ger")
+        self.assertRedirects(self.client.post("/entrar/codigo/", {"codigo": "abcd1234"}), "/")
+        self.assertEqual(SegundoFator.objects.get(usuario=self.ger).codigos_reserva, [])
+
+    def test_redirecionamento_externo_bloqueado(self):
+        r = self.client.post("/entrar/?next=https://site-malicioso.com/", {"username": "vend",
+                                                                           "password": "Senha-forte-123",
+                                                                           "next": "https://site-malicioso.com/"})
+        self.assertRedirects(r, "/")
+
+    def test_cabecalhos_de_seguranca(self):
+        r = self.client.get("/entrar/")
+        self.assertIn("frame-ancestors 'none'", r["Content-Security-Policy"])
+        self.assertEqual(r["X-Frame-Options"], "DENY")
+        self.assertEqual(r["X-Content-Type-Options"], "nosniff")
+
+    def test_senha_fraca_recusada(self):
+        from django.contrib.auth.password_validation import validate_password
+        from django.core.exceptions import ValidationError
+        for fraca in ["123456789", "senha", "loja1234"]:
+            with self.assertRaises(ValidationError):
+                validate_password(fraca)
+
+    def test_auditoria_nao_pode_ser_apagada(self):
+        a = Auditoria.objects.create(acao="teste")
+        with self.assertRaises(ValueError):
+            a.delete()
+        with self.assertRaises(ValueError):
+            a.save()
+
+    def test_auditoria_registra_preco_e_venda(self):
+        p = Produto.objects.create(codigo="X", nome="Mouse", preco=10, custo=5, estoque=3)
+        p.preco = 12
+        p.save()
+        self.assertTrue(Auditoria.objects.filter(acao="produto_alterado", detalhe__contains="10").exists())
+        Venda.registrar(vendedor=self.vend, itens=[(p, 1, p.preco)], forma_pagamento="pix", desconto=2)
+        self.assertTrue(Auditoria.objects.filter(acao="venda", detalhe__contains="desconto").exists())
+
+    def test_backup(self):
+        SegundoFator.objects.create(usuario=self.ger, segredo=pyotp.random_base32(), ativo=True)
+        self.client.force_login(self.ger)
+        r = self.client.post("/auditoria/backup/")
+        self.assertEqual(r["Content-Type"], "application/gzip")
+        self.assertTrue(Auditoria.objects.filter(acao="backup_baixado").exists())
+        self.client.force_login(self.vend)
+        self.assertEqual(self.client.post("/auditoria/backup/").status_code, 403)

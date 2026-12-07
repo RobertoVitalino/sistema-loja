@@ -18,9 +18,13 @@ MENU = [
     ("garantia", "Garantia", ["garantia"], False),
     ("financeiro", "Financeiro", ["financeiro", "lancamento", "lancamento_novo"], True),
     ("relatorios", "Relatórios", ["relatorios"], True),
+    ("auditoria", "Auditoria", ["auditoria"], True),
 ]
 
 
 def loja(request):
+    from .seguranca import pode
+    user = getattr(request, "user", None)
+    menu = [m for m in MENU if user is not None and user.is_authenticated and pode(user, m[0])]
     return {"LOJA_NOME": settings.LOJA_NOME, "LOJA_CNPJ": settings.LOJA_CNPJ,
-            "LOJA_ENDERECO": settings.LOJA_ENDERECO, "LOJA_TELEFONE": settings.LOJA_TELEFONE, "LOJA_SLOGAN": settings.LOJA_SLOGAN, "MENU": MENU}
+            "LOJA_ENDERECO": settings.LOJA_ENDERECO, "LOJA_TELEFONE": settings.LOJA_TELEFONE, "LOJA_SLOGAN": settings.LOJA_SLOGAN, "MENU": menu}

@@ -1,0 +1,7 @@
+{% extends "loja/base.html" %}{% block content %}
+<div class="row"><h2>Auditoria</h2><form method="post" action="{% url 'backup' %}" style="margin:0">{% csrf_token %}<button>Baixar cópia de segurança dos dados</button></form></div>
+<form class="row"><select name="acao" style="width:auto"><option value="">Todas as ações</option>{% for a in acoes %}<option {% if a == acao %}selected{% endif %}>{{ a }}</option>{% endfor %}</select><input name="q" value="{{ q }}" placeholder="Usuário, item ou detalhe" style="flex:1;width:auto"><button>Filtrar</button></form>
+<div class="card scroll"><table class="stack"><thead><tr><th>Quando</th><th>Usuário</th><th>Ação</th><th>Item</th><th>Detalhe</th><th>IP</th></tr></thead><tbody>
+{% for r in registros %}<tr><td>{{ r.data|date:"d/m/Y H:i:s" }}</td><td>{{ r.usuario_nome }}</td><td><span class="tag {% if 'falhou' in r.acao or 'bloque' in r.acao or 'negado' in r.acao %}t-erro{% endif %}">{{ r.acao }}</span></td><td>{{ r.objeto }}</td><td>{{ r.detalhe }}</td><td>{{ r.ip|default:"" }}</td></tr>
+{% empty %}<tr><td colspan="6" class="mute">Nada registrado.</td></tr>{% endfor %}</tbody></table></div>
+<p class="mute">Os registros não podem ser alterados nem apagados pelo sistema. Mostrando os 500 mais recentes.</p>{% endblock %}

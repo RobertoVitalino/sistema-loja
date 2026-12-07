@@ -1,0 +1,4 @@
+{% extends "loja/base.html" %}{% block content %}
+<div class="row"><h2>Trocar senha</h2><a class="btn" href="{% url 'configurar_2fa' %}">Voltar</a></div>
+<form method="post" class="card" style="max-width:560px">{% csrf_token %}{{ form.non_field_errors }}<div class="f" style="grid-template-columns:1fr">{{ form.as_p }}</div>
+<p class="mute">Use pelo menos 10 caracteres. Uma frase com palavras e números é forte e fácil de lembrar.</p><button class="p">Salvar nova senha</button></form>{% endblock %}

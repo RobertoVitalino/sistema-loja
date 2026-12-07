@@ -32,6 +32,8 @@ services:
         sync: false
       - key: FOCUS_NFE_AMBIENTE
         value: homologacao
+      - key: EXIGIR_2FA_GERENTE
+        value: "1"
 databases:
   - name: sistema-loja-db
     plan: 0.1c-256mb   # cerca de US$ 6/mês

@@ -1,11 +1,11 @@
 {% load static %}<!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{% block title %}{{ LOJA_NOME }}{% endblock %}</title>
-<link rel="icon" href="{% static 'loja/icon.svg' %}" type="image/svg+xml"><meta name="theme-color" content="#006fe8">
+<link rel="icon" href="{% static 'loja/icon.svg' %}" type="image/svg+xml"><meta name="theme-color" content="#006fe8"><meta name="csrf-token" content="{{ csrf_token }}">
 <link rel="stylesheet" href="{% static 'loja/app.css' %}"></head><body>
 {% if user.is_authenticated %}{% with u=request.resolver_match.url_name %}
 <header><div class="top"><a class="marca" href="{% url 'painel' %}" aria-label="{{ LOJA_NOME }} - Painel"><img src="{% static 'loja/icon.svg' %}" alt=""><span><strong>{{ LOJA_NOME }}</strong><small>{{ LOJA_SLOGAN }}</small></span></a>
-<span>{{ user.get_full_name|default:user.username }}</span>
+<a class="btn s" href="{% url 'configurar_2fa' %}" title="Senha e verificação em duas etapas">{{ user.get_full_name|default:user.username }}</a>
 {% if user.is_staff %}<a class="btn s" href="{% url 'admin:index' %}">Administração</a>{% endif %}
 <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="s">Sair</button></form></div>
 <nav>{% for url, nome, grupo, staff in MENU %}{% if not staff or user.is_staff %}<a href="{% url url %}" class="{% if u in grupo %}on{% endif %}">{{ nome }}</a>{% endif %}{% endfor %}</nav></header>{% endwith %}{% endif %}

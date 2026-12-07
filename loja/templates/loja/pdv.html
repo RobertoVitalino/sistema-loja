@@ -45,7 +45,7 @@ $('limpar').onclick=()=>{cart=[];itens()};
 document.addEventListener('keydown',e=>{if(e.key==='F2'){e.preventDefault();$('busca').focus()}if(e.key==='F9'&&!$('fechar').disabled){e.preventDefault();$('fechar').click()}});
 $('fechar').onclick=async()=>{
  $('fechar').disabled=true;erro('');
- const csrf=document.cookie.split('; ').find(c=>c.startsWith('csrftoken='))?.split('=')[1]||'';
+ const csrf=document.querySelector('meta[name=csrf-token]').content;
  const body={orcamento:INI.orcamento,itens:cart.map(i=>({id:i.p.id,q:i.q,serie:i.serie||''})),forma:$('forma').value,desconto:$('desconto').value,cliente:$('cliente').value,cpf:$('cpf').value,
   recebido:$('forma').value==='dinheiro'?$('recebido').value:'',parcelas:$('parcelas').value,emitir_nota:$('nota').checked};
  try{const r=await fetch('{% url "finalizar_venda" %}',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':csrf},body:JSON.stringify(body)});
