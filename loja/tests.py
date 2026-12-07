@@ -429,3 +429,12 @@ class SegurancaTests(TestCase):
         self.assertTrue(Auditoria.objects.filter(acao="backup_baixado").exists())
         self.client.force_login(self.vend)
         self.assertEqual(self.client.post("/auditoria/backup/").status_code, 403)
+
+
+class FormatoReaisTest(TestCase):
+    def test_brl(self):
+        from loja.templatetags.loja_tags import brl
+        self.assertEqual(brl(Decimal("2149.9")), "2.149,90")
+        self.assertEqual(brl(Decimal("1234567.005")), "1.234.567,01")
+        self.assertEqual(brl(0), "0,00")
+        self.assertEqual(brl(Decimal("-15.5")), "-15,50")

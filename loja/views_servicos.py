@@ -305,7 +305,7 @@ def financeiro(request):
         "a_receber": soma(abertos.filter(tipo="receber")), "a_pagar": soma(abertos.filter(tipo="pagar")),
         "atrasado_receber": soma(abertos.filter(tipo="receber", vencimento__lt=hoje)),
         "atrasado_pagar": soma(abertos.filter(tipo="pagar", vencimento__lt=hoje)),
-        "vendas_mes": vendas_mes, "recebido_mes": recebido_mes, "pago_mes": pago_mes,
+        "vendas_mes": vendas_mes, "entradas_mes": vendas_mes + recebido_mes, "recebido_mes": recebido_mes, "pago_mes": pago_mes,
         "saldo_mes": vendas_mes + recebido_mes - pago_mes})
 
 

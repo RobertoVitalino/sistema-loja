@@ -1,19 +1,19 @@
-{% extends "loja/base.html" %}{% load humanize %}{% block content %}
+{% extends "loja/base.html" %}{% load loja_tags %}{% load humanize %}{% block content %}
 <div class="row"><h2>Resumo de hoje</h2>
 {% if caixa %}<a class="btn" href="{% url 'fechar_caixa' %}">Fechar meu caixa</a>{% endif %}
 <a class="btn" href="{% url 'orcamento_novo' %}">Orçamento</a><a class="btn" href="{% url 'atendimento_novo' %}">Agendar serviço</a><a class="btn" href="{% url 'os_nova' %}">Nova OS</a><a class="btn p" href="{% url 'pdv' %}">Nova venda</a></div>
 <div class="kpis">
-<div class="card kpi"><span>Vendido hoje</span><b>R$ {{ total_hoje|floatformat:2|intcomma }}</b><span>{{ qtd_hoje }} venda{{ qtd_hoje|pluralize }}</span></div>
-<div class="card kpi"><span>Ticket médio</span><b>R$ {{ ticket|floatformat:2|intcomma }}</b></div>
+<div class="card kpi"><span>Vendido hoje</span><b>R$ {{ total_hoje|brl }}</b><span>{{ qtd_hoje }} venda{{ qtd_hoje|pluralize }}</span></div>
+<div class="card kpi"><span>Ticket médio</span><b>R$ {{ ticket|brl }}</b></div>
 <div class="card kpi"><span>OS em andamento</span><b>{{ os_andamento }}</b><span>{{ os_prontas }} pronta{{ os_prontas|pluralize }} para entregar</span></div>
 <div class="card kpi"><span>Estoque baixo</span><b class="{% if baixo %}warn{% endif %}">{{ baixo|length }}</b><span>produto{{ baixo|length|pluralize }} para repor</span></div>
 </div>
 <div class="two">
 <div class="card"><h3>Serviços externos de hoje</h3>{% if agenda_hoje %}<table>{% for a in agenda_hoje %}<tr><td class="n">{{ a.agendado_para|date:"H:i" }}</td><td><a href="{% url 'atendimento' a.pk %}">{{ a.cliente }}</a><br><span class="mute">{{ a.get_tipo_display }} · {{ a.endereco }}</span></td><td>{% for t in a.tecnicos.all %}{{ t.get_full_name|default:t.username }}{% if not forloop.last %}, {% endif %}{% endfor %}</td><td><span class="tag t-{{ a.status }}">{{ a.get_status_display }}</span></td></tr>{% endfor %}</table>{% else %}<p class="mute">Nenhum serviço agendado para hoje. <a href="{% url 'agenda' %}">Ver agenda</a></p>{% endif %}
 {% if orc_abertos %}<p><a href="{% url 'orcamentos' %}?status=aberto">{{ orc_abertos }} orçamento{{ orc_abertos|pluralize }} aguardando resposta do cliente</a></p>{% endif %}</div>
-{% if user.is_staff %}<div class="card"><h3>Contas vencendo (até 3 dias)</h3>{% if contas %}<table>{% for l in contas %}<tr><td>{{ l.vencimento|date:"d/m" }}</td><td>{{ l.descricao }}</td><td>{{ l.get_tipo_display }}</td><td class="n {% if l.atrasado %}warn{% endif %}">R$ {{ l.valor|floatformat:2|intcomma }}</td></tr>{% endfor %}</table>{% else %}<p class="mute">Nada vencendo.</p>{% endif %}</div>{% endif %}
+{% if user.is_staff %}<div class="card"><h3>Contas vencendo (até 3 dias)</h3>{% if contas %}<table>{% for l in contas %}<tr><td>{{ l.vencimento|date:"d/m" }}</td><td>{{ l.descricao }}</td><td>{{ l.get_tipo_display }}</td><td class="n {% if l.atrasado %}warn{% endif %}">R$ {{ l.valor|brl }}</td></tr>{% endfor %}</table>{% else %}<p class="mute">Nada vencendo.</p>{% endif %}</div>{% endif %}
 <div class="card"><h3>Últimas vendas</h3><div class="scroll"><table><tr><th>Quando</th><th>Cliente</th><th>Pagamento</th><th class="n">Total</th></tr>
-{% for v in ultimas %}<tr><td><a href="{% url 'venda' v.pk %}">{{ v.data|date:"d/m H:i" }}</a></td><td>{{ v.cliente|default:"Consumidor" }}</td><td>{{ v.get_forma_pagamento_display }}{% if v.status == 'cancelada' %} <span class="tag t-cancelada">cancelada</span>{% endif %}</td><td class="n">R$ {{ v.total|floatformat:2|intcomma }}</td></tr>
+{% for v in ultimas %}<tr><td><a href="{% url 'venda' v.pk %}">{{ v.data|date:"d/m H:i" }}</a></td><td>{{ v.cliente|default:"Consumidor" }}</td><td>{{ v.get_forma_pagamento_display }}{% if v.status == 'cancelada' %} <span class="tag t-cancelada">cancelada</span>{% endif %}</td><td class="n">R$ {{ v.total|brl }}</td></tr>
 {% empty %}<tr><td colspan="4" class="mute">Nenhuma venda ainda.</td></tr>{% endfor %}</table></div></div>
 <div class="card"><h3>Repor estoque</h3>{% if baixo %}<table><tr><th>Produto</th><th class="n">Estoque</th><th class="n">Mínimo</th><th></th></tr>
 {% for p in baixo %}<tr><td>{{ p.nome }}</td><td class="n warn">{{ p.estoque }}</td><td class="n">{{ p.estoque_minimo }}</td><td class="n"><a href="{% url 'entrada_estoque' %}?produto={{ p.pk }}">Dar entrada</a></td></tr>{% endfor %}</table>

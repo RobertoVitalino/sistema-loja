@@ -1,25 +1,25 @@
-{% extends "loja/base.html" %}{% load humanize l10n %}{% block content %}
+{% extends "loja/base.html" %}{% load loja_tags %}{% load humanize l10n %}{% block content %}
 <div class="row"><h2>NF {{ nota.numero }} · {{ nota.fornecedor }}</h2><span class="tag {% if nota.status == 'lancada' %}t-concluido{% else %}t-aberta{% endif %}">{{ nota.get_status_display }}</span><a class="btn" href="{% url 'notas' %}">Voltar</a></div>
 {% if nota.aviso %}<ul class="msgs"><li class="error">{{ nota.aviso }}</li></ul>{% endif %}
 <div class="kpis">
-<div class="card kpi"><span>Total da nota</span><b>R$ {{ nota.valor_total|floatformat:2|intcomma }}</b><span>emitida {{ nota.emissao|date:"d/m/Y" }}</span></div>
-<div class="card kpi"><span>Produtos</span><b>R$ {{ nota.valor_produtos|floatformat:2|intcomma }}</b><span>{% if nota.valor_desconto %}desconto R$ {{ nota.valor_desconto|floatformat:2|intcomma }}{% endif %}</span></div>
-<div class="card kpi"><span>Frete + IPI + ST + outros</span><b>R$ {{ nota.valor_frete|add:nota.valor_ipi|add:nota.valor_st|add:nota.valor_outros|floatformat:2|intcomma }}</b><span>já somados no custo de cada item</span></div>
-<div class="card kpi"><span>Pagamento</span><b>{{ nota.duplicatas|length|default:"à vista" }}{% if nota.duplicatas %}x{% endif %}</b><span>{% for d in nota.duplicatas %}{{ d.vencimento|slice:"8:10" }}/{{ d.vencimento|slice:"5:7" }} R$ {{ d.valor|floatformat:2 }}{% if not forloop.last %} · {% endif %}{% endfor %}</span></div></div>
+<div class="card kpi"><span>Total da nota</span><b>R$ {{ nota.valor_total|brl }}</b><span>emitida {{ nota.emissao|date:"d/m/Y" }}</span></div>
+<div class="card kpi"><span>Produtos</span><b>R$ {{ nota.valor_produtos|brl }}</b><span>{% if nota.valor_desconto %}desconto R$ {{ nota.valor_desconto|brl }}{% endif %}</span></div>
+<div class="card kpi"><span>Frete + IPI + ST + outros</span><b>R$ {{ nota.acrescimos|brl }}</b><span>já somados no custo de cada item</span></div>
+<div class="card kpi"><span>Pagamento</span><b>{{ nota.duplicatas|length|default:"à vista" }}{% if nota.duplicatas %}x{% endif %}</b><span>{% for d in nota.duplicatas %}{{ d.vencimento|slice:"8:10" }}/{{ d.vencimento|slice:"5:7" }} R$ {{ d.valor|brl }}{% if not forloop.last %} · {% endif %}{% endfor %}</span></div></div>
 <form method="post" id="fnota">{% csrf_token %}
 <div class="card scroll"><table class="stack nota"><thead><tr><th>Item da nota</th><th>No sistema</th><th class="n">Qtd. que entra</th><th class="n">Custo unit.</th><th>Categoria</th><th class="n">Preço atual</th><th>Novo preço de venda</th></tr></thead><tbody>
 {% for l in linhas %}{% with it=l.it %}<tr data-custo="{{ it.custo_unitario|unlocalize }}" data-qtd="{{ it.quantidade|unlocalize }}" data-total="{{ it.custo_total|unlocalize }}" data-atual="{{ l.atual|default:''|unlocalize }}">
-<td><b>{{ it.descricao }}</b><br><span class="mute">cód. {{ it.codigo_fornecedor }}{% if it.ean %} · EAN {{ it.ean }}{% endif %} · NCM {{ it.ncm }}<br>{{ it.quantidade|floatformat:"-3" }} {{ it.unidade }} × R$ {{ it.valor_unitario|floatformat:2|intcomma }}</span></td>
+<td><b>{{ it.descricao }}</b><br><span class="mute">cód. {{ it.codigo_fornecedor }}{% if it.ean %} · EAN {{ it.ean }}{% endif %} · NCM {{ it.ncm }}<br>{{ it.quantidade|floatformat:"-3" }} {{ it.unidade }} × R$ {{ it.valor_unitario|brl }}</span></td>
 <td style="min-width:220px">{% if editavel %}<select name="i{{ it.pk }}-acao" class="acao">{% for k, nome in ACOES %}<option value="{{ k }}" {% if it.acao == k %}selected{% endif %}>{{ nome }}</option>{% endfor %}</select>
 <select name="i{{ it.pk }}-produto" class="vprod" style="margin-top:6px" {% if it.acao != 'vincular' %}hidden{% endif %}><option value="">Escolha o produto…</option>{% for p in produtos %}<option value="{{ p.pk }}" {% if it.produto_id == p.pk %}selected{% endif %}>{{ p.nome }}</option>{% endfor %}</select>
 {% else %}{{ it.get_acao_display }}{% if it.produto %}: <a href="{% url 'produto' it.produto_id %}">{{ it.produto }}</a>{% endif %}{% endif %}</td>
 <td class="n">{% if editavel %}<label class="mute" style="font-size:13px">un. por embalagem<input name="i{{ it.pk }}-fator" class="fator" type="number" min="1" value="{{ it.fator }}" style="width:90px;margin-left:auto;display:block"></label>{% endif %}<b class="qe">{{ it.quantidade_estoque }}</b> un.</td>
-<td class="n"><b class="cu">R$ {{ it.custo_unitario|floatformat:2|intcomma }}</b>{% if l.custo_antigo is not None and l.custo_antigo != it.custo_unitario %}<br><span class="mute">antes R$ {{ l.custo_antigo|floatformat:2|intcomma }}</span>{% endif %}</td>
+<td class="n"><b class="cu">R$ {{ it.custo_unitario|brl }}</b>{% if l.custo_antigo is not None and l.custo_antigo != it.custo_unitario %}<br><span class="mute">antes R$ {{ l.custo_antigo|brl }}</span>{% endif %}</td>
 <td>{% if editavel %}<input name="i{{ it.pk }}-categoria" class="cat" list="cats" value="{{ it.categoria }}" style="min-width:130px">{% else %}{{ it.categoria }}{% endif %}</td>
-<td class="n">{% if l.atual %}R$ {{ l.atual|floatformat:2|intcomma }}<br><span class="mute">margem {{ l.margem_atual }}%</span>{% else %}<span class="mute">novo</span>{% endif %}</td>
+<td class="n">{% if l.atual %}R$ {{ l.atual|brl }}<br><span class="mute">margem {{ l.margem_atual }}%</span>{% else %}<span class="mute">novo</span>{% endif %}</td>
 <td style="min-width:250px">{% if editavel %}<div class="row" style="margin:0;gap:6px;flex-wrap:nowrap"><input name="i{{ it.pk }}-preco" class="preco" type="number" step="0.01" min="0" value="{{ l.preco|default_if_none:''|unlocalize }}" aria-label="Preço de venda"><input class="margem" type="number" step="0.1" value="{{ l.margem|default_if_none:''|unlocalize }}" aria-label="Margem %" style="width:105px;flex:none"><span>%</span></div>
 <div class="row" style="margin:6px 0 0;gap:6px"><button type="button" class="s sug">Sugerido</button>{% if l.atual %}<button type="button" class="s man">Manter atual</button>{% endif %}<span class="mute dica" style="font-size:13px"></span></div><div class="warn alerta" style="font-size:13px"></div>
-{% else %}{% if it.preco_venda %}R$ {{ it.preco_venda|floatformat:2|intcomma }}{% endif %}{% endif %}</td></tr>{% endwith %}{% endfor %}</tbody></table></div>
+{% else %}{% if it.preco_venda %}R$ {{ it.preco_venda|brl }}{% endif %}{% endif %}</td></tr>{% endwith %}{% endfor %}</tbody></table></div>
 <datalist id="cats">{% for c in categorias %}<option value="{{ c }}">{% endfor %}</datalist>
 {% if editavel %}<div class="row" style="justify-content:flex-end"><span class="mute" style="margin-right:auto">Custo = valor do item + frete, IPI, ST e outras despesas da nota, menos desconto, dividido pelas unidades. Margem calculada sobre o preço de venda.</span>
 <button type="submit" form="fdesc">Descartar</button><button name="salvar" value="1">Salvar conferência</button><button class="p" name="lancar" value="1">Dar entrada no estoque</button></div>{% endif %}

@@ -1,6 +1,6 @@
-{% extends "loja/base.html" %}{% load humanize %}{% block title %}Caixa · {{ LOJA_NOME }}{% endblock %}{% block content %}
+{% extends "loja/base.html" %}{% load loja_tags %}{% load humanize %}{% block title %}Caixa · {{ LOJA_NOME }}{% endblock %}{% block content %}
 <div class="pdv">
-<div class="card"><div class="row" style="margin:0"><h2>Caixa</h2><span class="mute">Aberto às {{ caixa.aberto_em|date:"H:i" }} · vendido R$ {{ totais.total|floatformat:2|intcomma }}</span><a class="btn s" href="{% url 'fechar_caixa' %}">Fechar caixa</a></div>
+<div class="card"><div class="row" style="margin:0"><h2>Caixa</h2><span class="mute">Aberto às {{ caixa.aberto_em|date:"H:i" }} · vendido R$ {{ totais.total|brl }}</span><a class="btn s" href="{% url 'fechar_caixa' %}">Fechar caixa</a></div>
 <input id="busca" placeholder="Leia o código de barras ou busque pelo nome (F2)" autocomplete="off" autofocus>
 <div class="grid" id="grid"></div></div>
 <div class="card cart"><h3>Venda atual{% if inicial.orcamento %} · do orçamento{% endif %}</h3><div id="itens"></div>

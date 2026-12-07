@@ -1,8 +1,8 @@
-{% extends "loja/base.html" %}{% load humanize %}{% block content %}
+{% extends "loja/base.html" %}{% load loja_tags %}{% load humanize %}{% block content %}
 <div class="row"><h2>Serviços externos</h2><a class="btn" href="{% url 'agenda' %}">Agenda da semana</a><a class="btn p" href="{% url 'atendimento_novo' %}">Agendar serviço</a></div>
 <form class="row"><select name="status" style="width:auto" onchange="this.form.submit()"><option value="abertos" {% if status == 'abertos' %}selected{% endif %}>Agendados e em execução</option><option value="" {% if not status %}selected{% endif %}>Todos</option>{% for k, n in STATUS %}<option value="{{ k }}" {% if status == k %}selected{% endif %}>{{ n }}</option>{% endfor %}</select>
 <input name="q" value="{{ q }}" placeholder="Cliente, endereço ou descrição" style="flex:1;width:auto"><button>Buscar</button></form>
 <div class="card scroll"><table class="stack"><thead><tr><th>Nº</th><th>Quando</th><th>Cliente</th><th>Serviço</th><th>Técnicos</th><th>Status</th><th class="n">Valor</th></tr></thead><tbody>
 {% for a in atendimentos %}<tr><td><a href="{% url 'atendimento' a.pk %}">{{ a.numero }}</a></td><td>{{ a.agendado_para|date:"D d/m H:i" }}</td><td>{{ a.cliente }}<br><span class="mute">{{ a.endereco }}</span></td><td>{{ a.get_tipo_display }}{% if a.contrato_id %} <span class="tag">contrato</span>{% endif %}<br><span class="mute">{{ a.descricao|truncatechars:70 }}</span></td>
-<td>{% for t in a.tecnicos.all %}{{ t.get_full_name|default:t.username }}{% if not forloop.last %}, {% endif %}{% endfor %}</td><td><span class="tag t-{{ a.status }}">{{ a.get_status_display }}</span></td><td class="n">R$ {{ a.total|floatformat:2|intcomma }}</td></tr>
+<td>{% for t in a.tecnicos.all %}{{ t.get_full_name|default:t.username }}{% if not forloop.last %}, {% endif %}{% endfor %}</td><td><span class="tag t-{{ a.status }}">{{ a.get_status_display }}</span></td><td class="n">R$ {{ a.total|brl }}</td></tr>
 {% empty %}<tr><td colspan="7" class="mute">Nenhum serviço.</td></tr>{% endfor %}</tbody></table></div>{% endblock %}

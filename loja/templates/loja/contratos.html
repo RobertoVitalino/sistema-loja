@@ -1,9 +1,9 @@
-{% extends "loja/base.html" %}{% load humanize %}{% block content %}
+{% extends "loja/base.html" %}{% load loja_tags %}{% load humanize %}{% block content %}
 <div class="row"><h2>Contratos de manutenção</h2>
 {% if user.is_staff %}<form method="post" action="{% url 'gerar_mensalidades' %}" style="margin:0">{% csrf_token %}<button>Gerar mensalidades de {{ hoje|date:"m/Y" }}</button></form>{% endif %}
 <a class="btn p" href="{% url 'contrato_novo' %}">Novo contrato</a></div>
-<p class="mute">{{ lista|length }} contrato{{ lista|length|pluralize }} · receita mensal recorrente R$ {{ total|floatformat:2|intcomma }} · <a href="?todos=1">mostrar inativos</a></p>
+<p class="mute">{{ lista|length }} contrato{{ lista|length|pluralize }} · receita mensal recorrente R$ {{ total|brl }} · <a href="?todos=1">mostrar inativos</a></p>
 <div class="card scroll"><table class="stack"><thead><tr><th>Cliente</th><th>Descrição</th><th class="n">Mensal</th><th class="n">Vence dia</th><th class="n">Visitas no mês</th><th></th></tr></thead><tbody>
-{% for c, v in lista %}<tr{% if not c.ativo %} class="mute"{% endif %}><td><a href="{% url 'contrato' c.pk %}">{{ c.cliente }}</a></td><td>{{ c.descricao }}</td><td class="n">R$ {{ c.valor_mensal|floatformat:2|intcomma }}</td><td class="n">{{ c.dia_vencimento }}</td>
+{% for c, v in lista %}<tr{% if not c.ativo %} class="mute"{% endif %}><td><a href="{% url 'contrato' c.pk %}">{{ c.cliente }}</a></td><td>{{ c.descricao }}</td><td class="n">R$ {{ c.valor_mensal|brl }}</td><td class="n">{{ c.dia_vencimento }}</td>
 <td class="n {% if v > c.visitas_mes %}warn{% endif %}">{{ v }} de {{ c.visitas_mes }}</td><td class="n"><a href="{% url 'atendimento_novo' %}?cliente={{ c.cliente_id }}&contrato={{ c.pk }}">Agendar visita</a></td></tr>
 {% empty %}<tr><td colspan="6" class="mute">Nenhum contrato.</td></tr>{% endfor %}</tbody></table></div>{% endblock %}

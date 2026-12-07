@@ -1,16 +1,16 @@
-{% extends "loja/base.html" %}{% load humanize %}{% block content %}
+{% extends "loja/base.html" %}{% load loja_tags %}{% load humanize %}{% block content %}
 <div class="row"><h2>Relatórios</h2><form class="row" style="margin:0"><input type="date" name="de" value="{{ de|date:'Y-m-d' }}" style="width:auto"><input type="date" name="ate" value="{{ ate|date:'Y-m-d' }}" style="width:auto"><button>Ver período</button></form></div>
 <p class="mute">De {{ de|date:"d/m/Y" }} a {{ ate|date:"d/m/Y" }}</p>
 <div class="kpis">
-<div class="card kpi"><span>Faturamento em vendas</span><b>R$ {{ faturamento|floatformat:2|intcomma }}</b><span>{{ n_vendas }} vendas · R$ {{ descontos|floatformat:2|intcomma }} em descontos</span></div>
-<div class="card kpi"><span>Lucro bruto</span><b>R$ {{ lucro|floatformat:2|intcomma }}</b><span>faturamento menos custo dos produtos</span></div>
-<div class="card kpi"><span>Assistência (OS entregues)</span><b>R$ {{ os_total|floatformat:2|intcomma }}</b><span>{{ os_n }} OS</span></div>
-<div class="card kpi"><span>Serviços externos concluídos</span><b>R$ {{ serv_total|floatformat:2|intcomma }}</b><span>{{ serv_n }} serviço{{ serv_n|pluralize }}</span></div>
-<div class="card kpi"><span>Contratos (receita mensal)</span><b>R$ {{ recorrente|floatformat:2|intcomma }}</b></div>
-<div class="card kpi"><span>Estoque parado (custo)</span><b>R$ {{ estoque_custo|floatformat:2|intcomma }}</b></div></div>
+<div class="card kpi"><span>Faturamento em vendas</span><b>R$ {{ faturamento|brl }}</b><span>{{ n_vendas }} vendas · R$ {{ descontos|brl }} em descontos</span></div>
+<div class="card kpi"><span>Lucro bruto</span><b>R$ {{ lucro|brl }}</b><span>faturamento menos custo dos produtos</span></div>
+<div class="card kpi"><span>Assistência (OS entregues)</span><b>R$ {{ os_total|brl }}</b><span>{{ os_n }} OS</span></div>
+<div class="card kpi"><span>Serviços externos concluídos</span><b>R$ {{ serv_total|brl }}</b><span>{{ serv_n }} serviço{{ serv_n|pluralize }}</span></div>
+<div class="card kpi"><span>Contratos (receita mensal)</span><b>R$ {{ recorrente|brl }}</b></div>
+<div class="card kpi"><span>Estoque parado (custo)</span><b>R$ {{ estoque_custo|brl }}</b></div></div>
 <div class="two">
-<div class="card"><h3>Por forma de pagamento</h3>{% for nome, t, w in por_forma %}<div style="margin:10px 0"><div class="row" style="margin:0"><span style="margin-right:auto">{{ nome }}</span><b>R$ {{ t|floatformat:2|intcomma }}</b></div><div class="bar" style="width:{{ w }}%"></div></div>{% empty %}<p class="mute">Sem vendas.</p>{% endfor %}</div>
-<div class="card"><h3>Mais vendidos</h3>{% for nome, q, t, w in top %}<div style="margin:10px 0"><div class="row" style="margin:0"><span style="margin-right:auto">{{ nome }} <span class="mute">({{ q }} un.)</span></span><b>R$ {{ t|floatformat:2|intcomma }}</b></div><div class="bar" style="width:{{ w }}%"></div></div>{% empty %}<p class="mute">Sem vendas.</p>{% endfor %}</div>
-<div class="card"><h3>Serviços externos por tipo</h3>{% for nome, t, w in por_tipo %}<div style="margin:10px 0"><div class="row" style="margin:0"><span style="margin-right:auto">{{ nome }}</span><b>R$ {{ t|floatformat:2|intcomma }}</b></div><div class="bar" style="width:{{ w }}%"></div></div>{% empty %}<p class="mute">Nenhum no período.</p>{% endfor %}</div>
-<div class="card"><h3>Por vendedor</h3><table>{% for r in por_vendedor %}<tr><td>{{ r.vendedor__username }}</td><td class="n">{{ r.n }} vendas</td><td class="n">R$ {{ r.t|floatformat:2|intcomma }}</td></tr>{% empty %}<tr><td class="mute">Sem vendas.</td></tr>{% endfor %}</table></div>
+<div class="card"><h3>Por forma de pagamento</h3>{% for nome, t, w in por_forma %}<div style="margin:10px 0"><div class="row" style="margin:0"><span style="margin-right:auto">{{ nome }}</span><b>R$ {{ t|brl }}</b></div><div class="bar" style="width:{{ w }}%"></div></div>{% empty %}<p class="mute">Sem vendas.</p>{% endfor %}</div>
+<div class="card"><h3>Mais vendidos</h3>{% for nome, q, t, w in top %}<div style="margin:10px 0"><div class="row" style="margin:0"><span style="margin-right:auto">{{ nome }} <span class="mute">({{ q }} un.)</span></span><b>R$ {{ t|brl }}</b></div><div class="bar" style="width:{{ w }}%"></div></div>{% empty %}<p class="mute">Sem vendas.</p>{% endfor %}</div>
+<div class="card"><h3>Serviços externos por tipo</h3>{% for nome, t, w in por_tipo %}<div style="margin:10px 0"><div class="row" style="margin:0"><span style="margin-right:auto">{{ nome }}</span><b>R$ {{ t|brl }}</b></div><div class="bar" style="width:{{ w }}%"></div></div>{% empty %}<p class="mute">Nenhum no período.</p>{% endfor %}</div>
+<div class="card"><h3>Por vendedor</h3><table>{% for r in por_vendedor %}<tr><td>{{ r.vendedor__username }}</td><td class="n">{{ r.n }} vendas</td><td class="n">R$ {{ r.t|brl }}</td></tr>{% empty %}<tr><td class="mute">Sem vendas.</td></tr>{% endfor %}</table></div>
 </div>{% endblock %}

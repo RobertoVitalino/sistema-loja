@@ -1,6 +1,6 @@
-{% extends "loja/base.html" %}{% load humanize %}{% block content %}
+{% extends "loja/base.html" %}{% load loja_tags %}{% load humanize %}{% block content %}
 <div class="row"><h2>Clientes</h2><a class="btn p" href="{% url 'cliente_novo' %}">Novo cliente</a></div>
 <form class="row"><input name="q" value="{{ q }}" placeholder="Buscar por nome, telefone ou CPF/CNPJ" style="flex:1;width:auto"><button>Buscar</button></form>
 <div class="card scroll"><table class="stack"><thead><tr><th>Nome</th><th>Telefone</th><th>CPF/CNPJ</th><th class="n">Compras</th><th class="n">Total gasto</th><th></th></tr></thead><tbody>
-{% for c in clientes %}<tr><td><a href="{% url 'cliente' c.pk %}">{{ c.nome }}</a></td><td>{{ c.telefone }}</td><td>{{ c.cpf_cnpj }}</td><td class="n">{{ c.n_compras }}</td><td class="n">R$ {{ c.gasto|default:0|floatformat:2|intcomma }}</td><td class="n"><a href="{% url 'os_nova' %}?cliente={{ c.pk }}">Abrir OS</a></td></tr>
+{% for c in clientes %}<tr><td><a href="{% url 'cliente' c.pk %}">{{ c.nome }}</a></td><td>{{ c.telefone }}</td><td>{{ c.cpf_cnpj }}</td><td class="n">{{ c.n_compras }}</td><td class="n">R$ {{ c.gasto|default:0|brl }}</td><td class="n"><a href="{% url 'os_nova' %}?cliente={{ c.pk }}">Abrir OS</a></td></tr>
 {% empty %}<tr><td colspan="6" class="mute">Nenhum cliente encontrado.</td></tr>{% endfor %}</tbody></table></div>{% endblock %}

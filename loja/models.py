@@ -433,6 +433,11 @@ class Atendimento(models.Model):
     status = models.CharField(max_length=10, choices=STATUS, default=AGENDADO)
     valor_servico = models.DecimalField("mão de obra", max_digits=10, decimal_places=2, default=D0)
     deslocamento = models.DecimalField("taxa de deslocamento", max_digits=10, decimal_places=2, default=D0)
+
+    @property
+    def mao_de_obra(self):
+        return self.valor_servico + self.deslocamento
+
     contrato = models.ForeignKey(Contrato, on_delete=models.SET_NULL, null=True, blank=True,
                                  related_name="atendimentos", help_text="Se for visita de contrato")
     orcamento = models.ForeignKey(Orcamento, on_delete=models.SET_NULL, null=True, blank=True)
@@ -616,6 +621,11 @@ class NotaEntrada(models.Model):
     valor_st = models.DecimalField(max_digits=12, decimal_places=2, default=D0)
     valor_desconto = models.DecimalField(max_digits=12, decimal_places=2, default=D0)
     valor_outros = models.DecimalField(max_digits=12, decimal_places=2, default=D0)
+
+    @property
+    def acrescimos(self):
+        return self.valor_frete + self.valor_ipi + self.valor_st + self.valor_outros
+
     valor_total = models.DecimalField(max_digits=12, decimal_places=2, default=D0)
     duplicatas = models.JSONField(default=list, blank=True)
     xml = models.TextField()

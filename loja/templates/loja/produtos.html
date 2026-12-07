@@ -1,9 +1,9 @@
-{% extends "loja/base.html" %}{% load humanize %}{% block content %}
+{% extends "loja/base.html" %}{% load loja_tags %}{% load humanize %}{% block content %}
 <div class="row"><h2>Produtos e estoque</h2>
 <a class="btn" href="{% url 'historico_estoque' %}">Histórico</a><a class="btn" href="{% url 'ajuste_estoque' %}">Inventário</a>
 {% if user.is_staff %}<a class="btn" href="{% url 'config_precos' %}">Regras de preço</a>{% endif %}<a class="btn" href="{% url 'entrada_estoque' %}">Entrada manual</a><a class="btn" href="{% url 'nota_importar' %}">Entrada por nota</a><a class="btn p" href="{% url 'produto_novo' %}">Novo produto</a></div>
 <form class="row"><input name="q" value="{{ q }}" placeholder="Buscar por nome, código ou categoria" style="flex:1;width:auto"><label class="row" style="margin:0"><input type="checkbox" name="baixo" value="1" {% if request.GET.baixo %}checked{% endif %}> só estoque baixo</label><button>Buscar</button></form>
 <div class="card scroll"><table class="stack"><thead><tr><th>Código</th><th>Produto</th><th>Categoria</th><th class="n">Custo</th><th class="n">Preço</th><th class="n">Margem</th><th class="n">Estoque</th></tr></thead><tbody>
-{% for p in produtos %}<tr{% if not p.ativo %} class="mute"{% endif %}><td>{{ p.codigo }}</td><td><a href="{% url 'produto' p.pk %}">{{ p.nome }}</a>{% if not p.ativo %} (inativo){% endif %}</td><td>{{ p.categoria }}</td><td class="n">R$ {{ p.custo|floatformat:2|intcomma }}</td><td class="n">R$ {{ p.preco|floatformat:2|intcomma }}</td><td class="n">{{ p.margem|default_if_none:"" }}%</td>
+{% for p in produtos %}<tr{% if not p.ativo %} class="mute"{% endif %}><td>{{ p.codigo }}</td><td><a href="{% url 'produto' p.pk %}">{{ p.nome }}</a>{% if not p.ativo %} (inativo){% endif %}</td><td>{{ p.categoria }}</td><td class="n">R$ {{ p.custo|brl }}</td><td class="n">R$ {{ p.preco|brl }}</td><td class="n">{{ p.margem|default_if_none:"" }}%</td>
 <td class="n">{% if p.servico %}serviço{% else %}<a class="{% if p.estoque_baixo %}warn{% endif %}" href="{% url 'historico_estoque' %}?produto={{ p.pk }}">{{ p.estoque }}</a>{% endif %}</td></tr>
 {% empty %}<tr><td colspan="7" class="mute">Nenhum produto encontrado.</td></tr>{% endfor %}</tbody></table></div>{% endblock %}

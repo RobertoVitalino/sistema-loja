@@ -1,4 +1,4 @@
-{% extends "loja/base.html" %}{% load humanize %}{% block content %}
+{% extends "loja/base.html" %}{% load loja_tags %}{% load humanize %}{% block content %}
 <div class="row"><h2>{% if a %}Serviço {{ a.numero }} · {{ a.cliente }}{% else %}Agendar serviço externo{% endif %}</h2>
 {% if a %}<span class="tag t-{{ a.status }}">{{ a.get_status_display }}</span><a class="btn" href="{% url 'atendimento_imprimir' a.pk %}">Ordem de serviço para imprimir</a>{% endif %}<a class="btn" href="{% url 'atendimentos' %}">Voltar</a></div>
 {% if a and a.status != 'concluido' and a.status != 'cancelado' %}<form method="post" action="{% url 'atendimento_status' a.pk %}" class="card row">{% csrf_token %}<b style="margin-right:auto">Mudar status</b>
@@ -7,11 +7,11 @@
 <div class="row" style="justify-content:flex-end;margin:16px 0 0"><button class="p">Salvar</button></div></form>
 {% if a %}<div class="card"><h3>Materiais e equipamentos usados (saem do estoque)</h3>
 <table><tr><th>Item</th><th>Série</th><th class="n">Qtd.</th><th class="n">Total</th><th></th></tr>
-{% for m in materiais %}<tr><td>{{ m.produto }}</td><td>{{ m.numero_serie }}</td><td class="n">{{ m.quantidade }}</td><td class="n">R$ {{ m.total|floatformat:2|intcomma }}</td>
+{% for m in materiais %}<tr><td>{{ m.produto }}</td><td>{{ m.numero_serie }}</td><td class="n">{{ m.quantidade }}</td><td class="n">R$ {{ m.total|brl }}</td>
 <td class="n"><form method="post" action="{% url 'atendimento_material' a.pk %}">{% csrf_token %}<button class="s" name="remover" value="{{ m.pk }}">Devolver ao estoque</button></form></td></tr>
 {% empty %}<tr><td colspan="5" class="mute">Nenhum material lançado.</td></tr>{% endfor %}
-<tr><td colspan="3">Materiais</td><td class="n">R$ {{ a.valor_materiais|floatformat:2|intcomma }}</td><td></td></tr>
-<tr><td colspan="3">Mão de obra + deslocamento</td><td class="n">R$ {{ a.valor_servico|add:a.deslocamento|floatformat:2|intcomma }}</td><td></td></tr>
-<tr><th colspan="3">Total do serviço</th><th class="n">R$ {{ a.total|floatformat:2|intcomma }}</th><th></th></tr></table>
+<tr><td colspan="3">Materiais</td><td class="n">R$ {{ a.valor_materiais|brl }}</td><td></td></tr>
+<tr><td colspan="3">Mão de obra + deslocamento</td><td class="n">R$ {{ a.mao_de_obra|brl }}</td><td></td></tr>
+<tr><th colspan="3">Total do serviço</th><th class="n">R$ {{ a.total|brl }}</th><th></th></tr></table>
 <form method="post" action="{% url 'atendimento_material' a.pk %}" class="f" style="margin-top:12px">{% csrf_token %}{{ item_form.as_p }}<p><label>&nbsp;</label><button>Adicionar material</button></p></form></div>{% endif %}
 {% endblock %}
