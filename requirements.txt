@@ -1,5 +1,5 @@
 # Versões fixas; o Dependabot do GitHub avisa quando sair atualização de segurança.
-Django==5.2.20  # versão LTS, com correções de segurança até abril de 2028
+Django==6.1.4  # versão LTS, com correções de segurança até abril de 2028
 dj-database-url==3.1.2
 whitenoise==6.12.0
 gunicorn==27.0.1
